@@ -68,25 +68,25 @@ small{font-size:14px;color:var(--cyan)}
 .row{font-size:15px;border-bottom:1px solid #344653;padding:7px 0}
 .row span{color:#afc8d1;font-weight:500}
 #hud{pointer-events:none;text-shadow:1px 2px 4px #000}
-#tint{background:radial-gradient(ellipse,transparent 45%,#03091772)}
-#job{position:absolute;left:3vw;top:4vh;background:#061320c9;padding:12px 18px;border-left:4px solid var(--yellow);font-size:15px}
-#loc{color:var(--yellow);letter-spacing:.07em;font-size:17px}
+#tint{background:radial-gradient(ellipse,transparent 30%,#02050bc4)}
+#job{position:absolute;left:3vw;top:4vh;background:#040b14d4;padding:10px 15px;border-left:3px solid #c99238;font-size:14px}
+#loc{color:var(--yellow);letter-spacing:.07em;font-size:16px}
 #party{font-size:13px;color:var(--cyan);max-width:290px}
 #pause{pointer-events:auto;position:absolute;right:3vw;top:4vh}
 #aim{position:absolute;top:50%;left:50%;width:5px;height:5px;background:#fff;box-shadow:0 0 4px #000;transform:translate(-50%,-50%)}
 #hint,#notice,#keyline{position:absolute;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:90%}
-#hint:not(:empty),#notice:not(:empty),#keyline{background:#05111fd6;padding:8px 14px}
+#hint:not(:empty),#notice:not(:empty),#keyline{background:#030912db;padding:7px 13px}
 #hint{bottom:16%;color:var(--yellow)}
-#danger:not(:empty){border-top:1px solid #537582;margin-top:5px;padding-top:4px;color:#ffcd6e;font-size:14px}
-#danger.hot{color:#ff9575}
+#danger:not(:empty){border-top:1px solid #445f69;margin-top:5px;padding-top:4px;color:#e8aa54;font-size:13px}
+#danger.hot{color:#ff7558}
 #calls:not(:empty){border-top:1px solid #3c5b69;margin-top:5px;padding-top:4px;color:var(--cyan);font-size:13px;max-width:34ch;overflow-wrap:anywhere}
 #pings{pointer-events:auto;position:absolute;left:3vw;bottom:10.5%;display:flex;gap:8px}
-#pings button,#shopBtn,#decoyBtn{min-height:34px;padding:4px 12px;font-size:13px;letter-spacing:.06em;background:#081622de;border-color:#617c8a;color:#e6f4f7;box-shadow:0 3px #040b14}
+#pings button,#shopBtn,#decoyBtn{min-height:34px;padding:4px 12px;font-size:13px;letter-spacing:.06em;background:#06101ae3;border-color:#536b78;color:#dcebef;box-shadow:0 3px #03070d}
 #pings button:hover,#pings button:focus-visible,#shopBtn:hover,#decoyBtn:hover{color:var(--yellow);border-color:var(--yellow)}
 #pings button:disabled,#shopBtn:disabled,#decoyBtn:disabled{opacity:.48;cursor:default}
-#shopBtn{pointer-events:auto;position:absolute;right:3vw;top:calc(4vh + 60px);border-color:var(--yellow);color:var(--yellow)}
-#decoyBtn{pointer-events:auto;position:absolute;right:3vw;bottom:10.5%;border-color:#ffaa5e;color:#ffd28c}
-.gear-item{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid #3c5463;background:#0a1927;padding:10px 12px}
+#shopBtn{pointer-events:auto;position:absolute;right:3vw;top:calc(4vh + 60px);border-color:#c99238;color:var(--yellow)}
+#decoyBtn{pointer-events:auto;position:absolute;right:3vw;bottom:10.5%;border-color:#d9843b;color:#ffd28c}
+.gear-item{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid #354957;background:#08131f;padding:10px 12px}
 .gear-item small{display:block;color:#a9c4ce;font-size:12px;margin-top:2px}
 .gear-item button{min-height:34px;padding:4px 12px;font-size:13px;flex:none}
 .badge{font-style:normal;font-size:12px;color:#241a19;background:var(--yellow);padding:1px 7px;margin-left:8px;letter-spacing:.06em}
@@ -99,7 +99,8 @@ small{font-size:14px;color:var(--cyan)}
 #hud.concealed #pad,#hud.concealed #flash,#hud.concealed #aim,#hud.concealed #keyline,#hud.concealed #snapshot{display:none}
 #hud.concealed #hint{bottom:18%}
 #hud.concealed #notice,#hud.urgent #notice{display:none}
-#hud.urgent #tint{box-shadow:inset 0 0 10vh #95201091}
+#hud.dread #tint{background:radial-gradient(ellipse,transparent 18%,#020409e3);box-shadow:inset 0 0 12vh #2e0908a6}
+#hud.urgent #tint{background:radial-gradient(ellipse,transparent 15%,#070204eb);box-shadow:inset 0 0 15vh #a81c10b8}
 #party{max-width:36ch;overflow-wrap:anywhere}
 @media(max-width:720px){#hud.concealed #hint{bottom:23%;font-size:13px}#danger:not(:empty),#calls:not(:empty){font-size:12px}#party{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}}
 #notice{top:24%;font-size:18px}

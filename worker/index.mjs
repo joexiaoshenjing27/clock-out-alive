@@ -17,7 +17,7 @@ export default {
   if(url.pathname==='/ws'||url.pathname==='/sync'){
    let code=(url.searchParams.get('code')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)
    if(!code&&url.searchParams.get('create')==='1')code=genCode()
-   if(code.length!==6)return Response.json({error:'找不到房间，请核对六位房间码'},{headers})
+   if(code.length!==6)return Response.json({error:'找不到房間，請核對房間碼'},{headers})
    const id=env.ROOMS.idFromName(code)
    const stub=env.ROOMS.get(id)
    const forwarded=new Request(req,{headers:new Headers(req.headers)})

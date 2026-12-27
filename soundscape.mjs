@@ -25,13 +25,18 @@ export function soundscape(ctx,master){
   amp.gain.setValueAtTime(.0001,t);amp.gain.exponentialRampToValueAtTime(gain,t+Math.min(len*.21,.09));amp.gain.exponentialRampToValueAtTime(.0001,t+len)
   amp.connect(st).connect(muffle);src.start(t);src.stop(t+len)
  }
- let beat=-1,loop=-1,vol=0,cut=16000,doors='',count=0,keysAt=0,decoyAt=-1
- function stop(){weather.gain.setTargetAtTime(0,ctx.currentTime,.16);muffle.frequency.setTargetAtTime(16000,ctx.currentTime,.12);vol=0;cut=16000;beat=loop=-1;doors='';count=0;decoyAt=-1}
+ const drone=ctx.createOscillator(),droneGain=ctx.createGain()
+ drone.type='sine';drone.frequency.value=52;droneGain.gain.value=0
+ drone.connect(droneGain).connect(muffle);drone.start()
+ let beat=-1,loop=-1,vol=0,cut=16000,dVol=0,doors='',count=0,keysAt=0,decoyAt=-1
+ function stop(){weather.gain.setTargetAtTime(0,ctx.currentTime,.16);droneGain.gain.setTargetAtTime(0,ctx.currentTime,.16);muffle.frequency.setTargetAtTime(16000,ctx.currentTime,.12);vol=dVol=0;cut=16000;beat=loop=-1;doors='';count=0;decoyAt=-1}
  function step(g,p,paused){
-  if(!g||g.phase==='pay'){if(vol)stop();return}
+  if(!g||g.phase==='pay'){if(vol||dVol)stop();return}
   const floor=g.phase==='floor',time=g.time
   const volume=paused?.008:p.hide!=null?.027:floor?.064+.011*Math.min(5,Math.abs(p.x)):.031
   if(Math.abs(volume-vol)>.003){vol=volume;weather.gain.setTargetAtTime(vol,ctx.currentTime,.28)}
+  const targetDrone=!floor||paused?0:p.hide!=null?.034:.024
+  if(Math.abs(targetDrone-dVol)>.002){dVol=targetDrone;droneGain.gain.setTargetAtTime(dVol,ctx.currentTime,.35)}
   const targetCut=p.hide===3?620:p.hide!=null?980:16000
   if(targetCut!==cut){cut=targetCut;muffle.frequency.setTargetAtTime(cut,ctx.currentTime,.14)}
   if(!floor||paused){doors='';count=g.found.length;return}
@@ -44,13 +49,13 @@ export function soundscape(ctx,master){
   }
   const h=g.ghost,dg=dist(p,h)
   if(time<keysAt-1.5)keysAt=0
-  if(dg<10&&!h.stun&&time>=keysAt){
+  if(dg<11&&!h.stun&&time>=keysAt){
    const chase=h.mode==='chase',pan=((h.x-p.x)*Math.cos(p.yaw)-(h.z-p.z)*Math.sin(p.yaw))/Math.max(1,dg)
-   const level=(p.hide!=null?.058:.095)*Math.min(1,3.2/Math.max(1,dg))
-   keysAt=time+(h.lock!=null?.32:chase?.41:.84)
-   if(h.lock==null)play(104,.21,level*1.4,pan,0,43,'triangle')
-   for(let j=0;j<3;j++)play([1540,2120,1340][j],.19,level*.33,pan,.05+j*.054)
-   if(chase&&h.target===p.id){play(91,.26,.11,0,0,54);play(72,.21,.078,0,.17,49)}
+   const level=(p.hide!=null?.062:.105)*Math.min(1,3.5/Math.max(1,dg))
+   keysAt=time+(h.lock!=null?.32:chase?.38:dg<6?.64:.84)
+   if(h.lock==null)play(94,.23,level*1.5,pan,0,38,'triangle')
+   for(let j=0;j<3;j++)play([1540,2120,1340][j],.19,level*.35,pan,.05+j*.054)
+   if(dg<7||(chase&&h.target===p.id)){const hb=chase?.13:.085*Math.min(1,4.5/Math.max(1,dg));play(78,.26,hb,0,0,46);play(62,.21,hb*.72,0,.17,40)}
   }
   const bits=g.doors.map(Number).join('')
   if(doors&&doors!==bits){

@@ -1,6 +1,6 @@
 import {flat,rooms,roomZ,side,dist,inLift,insideRoom} from './rules.mjs'
 
-export const shelters=['档案柜','落地钟','监控台下','隔音间','工具隔间','玩具衣柜']
+export const shelters=['檔案櫃','落地鐘','監控台下','隔音間','工具間','玩具衣櫃']
 export const spot=i=>({x:side(i)*3.72,z:roomZ(i)+side(i)*1.28})
 const point=p=>({x:p.x,z:p.z})
 const room=p=>rooms.find(i=>insideRoom(p,i))

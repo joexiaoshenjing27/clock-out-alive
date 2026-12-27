@@ -160,7 +160,7 @@ test('multiplayer v0.3 · 150ms RTT hide contention (20x), disconnect release, a
   const hb=keepAlive(squad)
   await Promise.all(squad.map(c=>c.waitFor(g=>g.players.length===4,'4 players joined')))
   const p5=await connect({create:false,code,name:'队员5'})
-  assert.match(p5.error||'',/已满/)
+  assert.match(p5.error||'',/已滿/)
   p5.close()
 
   for(let round=1;round<=3;round++){

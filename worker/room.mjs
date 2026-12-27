@@ -35,9 +35,9 @@ export class RoomDO{
   if(m.create){
    if(!this.g)this.g=game(code)
   }
-  if(!this.g)return {error:'找不到房间，请核对六位房间码'}
-  if(this.g.phase!=='lobby')return {error:'队伍已出发，请等他们返回办公室'}
-  if(this.clients.size>=4)return {error:'房间已满，最多 4 人'}
+  if(!this.g)return {error:'找不到房間，請核對房間碼'}
+  if(this.g.phase!=='lobby')return {error:'隊伍已出發，請等待返回'}
+  if(this.clients.size>=4)return {error:'房間已滿，最多 4 人'}
   const id=crypto.randomUUID().slice(0,12),token=crypto.randomUUID()
   const c={id,token,ws,last:Date.now(),move:Date.now(),act:0}
   join(this.g,id,String(m.name||''));c.p=this.g.players.at(-1)

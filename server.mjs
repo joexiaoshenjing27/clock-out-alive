@@ -17,13 +17,13 @@ function leave(c){
 function begin(m,ws){
  let code=String(m.code||'').toUpperCase(),r
  if(m.create){
-  if(rooms.size>=150)return {error:'房间已满，请稍后再试'}
+  if(rooms.size>=150)return {error:'房間已滿，請稍後再試'}
   do{code=Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join('')}while(rooms.has(code))
   r={g:game(code),clients:new Map()};rooms.set(code,r)
  }else r=rooms.get(code)
- if(!r)return {error:'找不到房间，请核对六位房间码'}
- if(r.g.phase!=='lobby')return {error:'队伍已出发，请等他们返回办公室'}
- if(r.clients.size>=4)return {error:'房间已满，最多 4 人'}
+ if(!r)return {error:'找不到房間，請核對房間碼'}
+ if(r.g.phase!=='lobby')return {error:'隊伍已出發，請等待返回'}
+ if(r.clients.size>=4)return {error:'房間已滿，最多 4 人'}
  const c={room:r,id:randomUUID().slice(0,12),token:randomUUID(),ws,last:Date.now(),move:Date.now(),act:0}
  join(r.g,c.id,String(m.name||''));c.p=r.g.players.at(-1)
  r.clients.set(c.id,c);clients.set(c.token,c)

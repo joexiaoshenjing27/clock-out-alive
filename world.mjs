@@ -26,26 +26,59 @@ function surface(type,w,h){
  if(textures.has(key))return textures.get(key)
  const t=texture(128,128,(c,w,h)=>{
   let wall=type==='wall',ground=type==='floor'
-  c.fillStyle=wall?'#b8b6a1':ground?'#76828a':'#64747b';c.fillRect(0,0,w,h)
-  for(let i=0;i<8;i++)for(let j=wall?4:0;j<8;j++){
-   c.fillStyle=wall?'#274952':'#334450';c.fillRect(i*16,j*16,16,16)
-   c.fillStyle=wall?'#51838a':ground?(i+j)%2?'#77828a':'#88979a':'#737e80';c.fillRect(i*16+1,j*16+1,15,15)
-   c.fillStyle='rgba(0,0,0,'+Math.random()*.16+')';c.fillRect(i*16+2,j*16+2,14,14)
-  }
-  for(let i=0;i<1600;i++){c.fillStyle=Math.random()<.5?'#090d1917':'#fff3d711';c.fillRect(Math.random()*128,Math.random()*128,1+Math.random()*2,1)}
+  c.fillStyle=wall?'#656154':ground?'#2b3338':'#252c31';c.fillRect(0,0,w,h)
   if(wall){
-   for(let i=0;i<60;i++){c.fillStyle='#2b322e17';c.fillRect(Math.random()*128,0,Math.random()*6,Math.random()*38)}
-   c.fillStyle='#24434d';c.fillRect(0,61,128,4);c.fillRect(0,122,128,6)
-   c.fillStyle='#cf983e';c.fillRect(0,62,128,1)
+   // Damp upper plaster with mildew patches and water seepage streaks
+   for(let i=0;i<22;i++){
+    c.fillStyle=i%3?'#1d24202b':'#3c342828'
+    c.fillRect(Math.random()*128,Math.random()*58,8+Math.random()*24,8+Math.random()*22)
+   }
+   for(let i=0;i<75;i++){
+    c.fillStyle=i%4?'#161b1736':'#4e321e28'
+    c.fillRect(Math.random()*128,0,1+Math.random()*4,10+Math.random()*52)
+   }
+   // Lower oxidized HK jade-green mosaic tiles with dark grime grout
+   for(let i=0;i<8;i++)for(let j=4;j<8;j++){
+    c.fillStyle='#0d171a';c.fillRect(i*16,j*16,16,16)
+    const chipped=((i*7+j*13)%19)===0
+    c.fillStyle=chipped?'#252320':(i+j)%2?'#1d383c':'#244347'
+    c.fillRect(i*16+1,j*16+1,14,14)
+    c.fillStyle='rgba(0,0,0,'+(.18+Math.random()*.22)+')';c.fillRect(i*16+1,j*16+1,14,14)
+   }
+   // Dado rail & rust drips
+   c.fillStyle='#142228';c.fillRect(0,60,128,5);c.fillRect(0,122,128,6)
+   c.fillStyle='#784826';c.fillRect(0,61,128,2)
+   for(let i=0;i<24;i++){c.fillStyle='#4f231438';c.fillRect(Math.random()*128,63,1+Math.random()*2,6+Math.random()*28)}
+  }else if(ground){
+   // Wet scuffed HK corridor terrazzo tiles
+   for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+    c.fillStyle='#131a1f';c.fillRect(i*16,j*16,16,16)
+    c.fillStyle=(i+j)%2?'#2c353b':'#354046';c.fillRect(i*16+1,j*16+1,14,14)
+    c.fillStyle='rgba(0,0,0,'+(.15+Math.random()*.25)+')';c.fillRect(i*16+1,j*16+1,14,14)
+   }
+   for(let i=0;i<14;i++){c.fillStyle='#090f1433';c.fillRect(Math.random()*128,Math.random()*128,12+Math.random()*24,10+Math.random()*22)}
+  }else{
+   // Mildew-stained damp ceiling slabs
+   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+    c.fillStyle='#141a1e';c.fillRect(i*32,j*32,32,32)
+    c.fillStyle='#283035';c.fillRect(i*32+1,j*32+1,30,30)
+   }
+   for(let i=0;i<18;i++){c.fillStyle='#0e141640';c.fillRect(Math.random()*128,Math.random()*128,14+Math.random()*28,12+Math.random()*26)}
   }
+  for(let i=0;i<2000;i++){c.fillStyle=Math.random()<.65?'#05080f28':'#c8b89a0c';c.fillRect(Math.random()*128,Math.random()*128,1+Math.random()*2,1)}
  })
  t.repeat.set(w/3.6,h/3.6)
  const m=new T.MeshLambertMaterial({map:t});textures.set(key,m);return m
 }
-function sign(text,bg='#101f29',fg='#ffce60',width=256){
+function sign(text,bg='#0a1319',fg='#d9a84e',width=256){
  const key=text+bg+fg+width
  if(!textures.has(key)){
-  const map=texture(width,64,(c,w,h)=>{c.fillStyle=bg;c.fillRect(0,0,w,h);c.strokeStyle=fg;c.lineWidth=2;c.strokeRect(3,3,w-6,h-6);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='900 38px sans-serif';c.fillText(text,w/2,h*.53,w-14)})
+  const map=texture(width,64,(c,w,h)=>{
+   c.fillStyle=bg;c.fillRect(0,0,w,h)
+   for(let i=0;i<260;i++){c.fillStyle=i%2?'#00000026':'#ffffff09';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
+   c.strokeStyle=fg;c.lineWidth=2;c.strokeRect(3,3,w-6,h-6)
+   c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='900 36px sans-serif';c.fillText(text,w/2,h*.54,w-14)
+  })
   textures.set(key,new T.MeshBasicMaterial({map}))
  }
  return textures.get(key)
@@ -86,64 +119,64 @@ function windowAt(o,x,z,ry){
 }
 function bulb(o,x,y,z,c,p,d){let l=new T.PointLight(c,p,d,1.55);l.position.set(x,y,z);o.add(l);return l}
 function lamp(o,x,z){
- box(o,x,3.47,z,2.02,.12,.47,0x344652)
- for(const s of [-1,1])box(o,x,3.385,z+s*.12,1.9,.06,.08,'#c2f6ff')
+ box(o,x,3.47,z,2.02,.12,.47,0x222e36)
+ for(const s of [-1,1])box(o,x,3.385,z+s*.12,1.9,.06,.08,'#78afa8')
 }
 function lift(o,floor){
  const a=group(o,0,0,floor?10.42:-4.92);a.rotation.y=floor?Math.PI:0
  for(const s of [-1,1]){
-  box(a,s*.74,1.39,.04,1.45,2.78,.11,0x67727b)
-  box(a,s*1.6,1.45,.14,.25,2.9,.28,0x283440)
-  box(a,s*1.47,1.37,.17,.03,2.74,.02,'#ffc769')
-  box(a,s*.73,2.24,.11,.5,.3,.02,0x172334)
-  for(let k=0;k<6;k++)box(a,s*.73,2.11+k*.05,.13,.5,.015,.03,0x9c9479)
+  box(a,s*.74,1.39,.04,1.45,2.78,.11,0x49535a)
+  box(a,s*1.6,1.45,.14,.25,2.9,.28,0x1e2730)
+  box(a,s*1.47,1.37,.17,.03,2.74,.02,'#b88236')
+  box(a,s*.73,2.24,.11,.5,.3,.02,0x101720)
+  for(let k=0;k<6;k++)box(a,s*.73,2.11+k*.05,.13,.5,.015,.03,0x6e6854)
  }
- box(a,0,2.82,.13,3.5,.18,.26,0x243241)
- box(a,0,2.74,.22,2.95,.045,.1,'#ffda88')
- sheet(a,0,3.14,.1,1.93,.41,sign(floor?'1F   ▼   撤离':'7F   ▲   出勤'))
- box(a,1.99,1.36,.05,.28,.68,.1,0x242b32);box(a,1.99,1.44,.13,.16,.16,.04,'#ff882d')
- for(let j=-7;j<=7;j++)box(a,j*.22,.013,2,.21,.021,.16,j%2?0xe9ae42:0x22232a)
- bulb(a,0,2.3,1,0xffb251,6,5)
+ box(a,0,2.82,.13,3.5,.18,.26,0x1b242f)
+ box(a,0,2.74,.22,2.95,.045,.1,'#c79d4e')
+ sheet(a,0,3.14,.1,1.93,.41,sign(floor?'1F   ▼   撤離':'7F   ▲   出勤'))
+ box(a,1.99,1.36,.05,.28,.68,.1,0x1c2228);box(a,1.99,1.44,.13,.16,.16,.04,'#d95826')
+ for(let j=-7;j<=7;j++)box(a,j*.22,.013,2,.21,.021,.16,j%2?0xa8792c:0x191b20)
+ bulb(a,0,2.3,1,0xd68438,3.2,4.5)
 }
 function poster(o,x,z,ry){
  let a=group(o,x,1.8,z);a.rotation.y=ry
- box(a,0,0,0,2.45,1.48,.09,0x4f352b)
- box(a,0,0,.05,2.31,1.36,.05,0x926642)
+ box(a,0,0,0,2.45,1.48,.09,0x3d2820)
+ box(a,0,0,.05,2.31,1.36,.05,0x6d4c31)
  for(let i=0;i<9;i++){
   let p=group(a,(i%5-2)*.43+(i>4?.14:0),i>4?-.26:.25,.1+i*.004);p.rotation.z=Math.sin(i*5)*.12
-  box(p,0,0,0,.38,.49,.009,i%3?0xe6d2a1:0xc69964)
-  for(let j=0;j<5;j++)box(p,0,.11-j*.05,.009,.2+(j%2)*.08,.014,.002,0x595246)
-  box(p,0,.2,.01,.04,.04,.02,0xb63e26)
+  box(p,0,0,0,.38,.49,.009,i%3?0xc7b385:0xa37c4d)
+  for(let j=0;j<5;j++)box(p,0,.11-j*.05,.009,.2+(j%2)*.08,.014,.002,0x453e34)
+  box(p,0,.2,.01,.04,.04,.02,0x8c2a1b)
  }
 }
 function officeSet(o){
  windowAt(o,-6.97,-2,Math.PI/2);windowAt(o,6.97,1.5,-Math.PI/2);windowAt(o,0,4.96,Math.PI)
  poster(o,-4.1,-4.86,0);sheet(o,-4.1,2.85,-4.78,2.3,.43,sign('夜 班 公 告'))
- sheet(o,4.12,2.2,-4.92,2.55,.68,sign('平安调查社','#183d42','#a7efde'))
+ sheet(o,4.12,2.2,-4.92,2.55,.68,sign('平安調查社','#10292d','#87cfc0'))
  const [x,z,w,d]=office[0]
- box(o,x,.82,z,w,.14,d,0xab743d)
- for(const s of [-1,1])box(o,x+s*1.41,.38,z,.52,.77,.95,0x594439)
- box(o,-4.7,1.26,z,.94,.74,.64,0xc5b99d);box(o,-4.7,1.27,z+.33,.79,.58,.05,0x122d32)
- sheet(o,-4.7,1.27,z+.36,.69,.44,sign('02:17','#0f3036','#69efc8',132))
- box(o,-4.7,.93,z+.39,.88,.07,.25,0xbcb395)
- for(let i=0;i<6;i++)box(o,-3.2,.91+i*.065,z,.65,.064,.47,i%2?0xc6c699:0x995644,i*.14)
- for(const s of [-1,1])box(o,4.75,.56,1.7+s*1.77,1.2,.88,.4,0x943f2d)
- box(o,5.23,.72,1.7,.38,1.26,3.42,0x753423)
- for(let i=0;i<3;i++)box(o,4.55,.37,.61+i*1.09,1.06,.55,1.04,0xb9603c)
- box(o,3.25,.32,1.65,1,.59,2.2,0x6a4b33);box(o,3.25,.66,1.65,1.08,.09,2.28,0xbd8749)
- for(let i=0;i<3;i++)box(o,3.29,.83,1.05+.5*i,.14,.25,.14,0xc8d7ca)
+ box(o,x,.82,z,w,.14,d,0x85582e)
+ for(const s of [-1,1])box(o,x+s*1.41,.38,z,.52,.77,.95,0x423229)
+ box(o,-4.7,1.26,z,.94,.74,.64,0x998e75);box(o,-4.7,1.27,z+.33,.79,.58,.05,0x0c1e22)
+ sheet(o,-4.7,1.27,z+.36,.69,.44,sign('02:17','#0b2126','#52c7a4',132))
+ box(o,-4.7,.93,z+.39,.88,.07,.25,0x918971)
+ for(let i=0;i<6;i++)box(o,-3.2,.91+i*.065,z,.65,.064,.47,i%2?0x9e9d79:0x784234,i*.14)
+ for(const s of [-1,1])box(o,4.75,.56,1.7+s*1.77,1.2,.88,.4,0x6e2e20)
+ box(o,5.23,.72,1.7,.38,1.26,3.42,0x572519)
+ for(let i=0;i<3;i++)box(o,4.55,.37,.61+i*1.09,1.06,.55,1.04,0x8a462b)
+ box(o,3.25,.32,1.65,1,.59,2.2,0x523926);box(o,3.25,.66,1.65,1.08,.09,2.28,0x8f6434)
+ for(let i=0;i<3;i++)box(o,3.29,.83,1.05+.5*i,.14,.25,.14,0x99a89b)
  for(let j=0;j<3;j++){
-  box(o,-6.3,1.26,1+j,1.14,2.5,.96,0x425663);box(o,-5.71,1.3,1+j,.05,2.3,.87,0x54727a)
-  for(let i=0;i<4;i++)box(o,-5.67,2.2-.075*i,1+j,.04,.038,.52,0x253641)
-  box(o,-5.66,1.34,1.25+j,.05,.35,.06,0x293334)
+  box(o,-6.3,1.26,1+j,1.14,2.5,.96,0x2f3e48);box(o,-5.71,1.3,1+j,.05,2.3,.87,0x3d545a)
+  for(let i=0;i<4;i++)box(o,-5.67,2.2-.075*i,1+j,.04,.038,.52,0x1a262e)
+  box(o,-5.66,1.34,1.25+j,.05,.35,.06,0x1d2526)
  }
- box(o,5.75,1.23,-3.9,1.5,2.46,1.3,0xad3c2c)
- sheet(o,5.75,2.17,-3.24,1.3,.33,sign('冰 冻 饮 料','#942821','#fff2bd'))
- box(o,5.75,1.53,-3.2,1.28,.82,.06,0x263444)
- for(let j=0;j<2;j++)for(let i=0;i<6;i++)box(o,5.25+i*.2,1.34+j*.37,-3.14,.13,.29,.12,['#92ced1','#da683c','#ebc468'][i%3])
- box(o,5.75,.39,-3.23,1.08,.31,.08,0x20202a)
+ box(o,5.75,1.23,-3.9,1.5,2.46,1.3,0x7d291e)
+ sheet(o,5.75,2.17,-3.24,1.3,.33,sign('冰 凍 飲 料','#6e1b16','#e8d59b'))
+ box(o,5.75,1.53,-3.2,1.28,.82,.06,0x1c2632)
+ for(let j=0;j<2;j++)for(let i=0;i<6;i++)box(o,5.25+i*.2,1.34+j*.37,-3.14,.13,.29,.12,['#6e9ea1','#a84e2b','#b8984c'][i%3])
+ box(o,5.75,.39,-3.23,1.08,.31,.08,0x181820)
  for(const x of [-4,0,4])lamp(o,x,0)
- bulb(o,0,3,0,0xc3e6ff,12,10);bulb(o,-4.3,2,-2.2,0xfcb869,5,6)
+ bulb(o,0,3,0,0x86b2bf,6.5,9);bulb(o,-4.3,2,-2.2,0xd99248,3.6,5.5)
 }
 function flats(o){
  for(const [x,z,w,d] of flat){
@@ -151,18 +184,18 @@ function flats(o){
  }
  for(const i of rooms){
   const s=side(i),z=roomZ(i),a=group(o,s*2.65,0,z);a.rotation.y=-s*Math.PI/2
-  box(a,0,3.1,0,2.4,1,.18,0x657577)
-  for(const n of [-1,1])box(a,n*1.21,1.34,0,.13,2.68,.26,0x533c30)
-  box(a,0,2.63,0,2.54,.15,.25,0x543729)
-  box(a,-1.42,1.44,.12,.2,.28,.05,0xccc5af)
-  box(a,2.65,1.8,.18,.15,3.6,.18,0x744737)
-  for(let k=0;k<4;k++)box(a,2.65,k+.3,.18,.18,.12,.21,0x303c41)
+  box(a,0,3.1,0,2.4,1,.18,0x3d484a)
+  for(const n of [-1,1])box(a,n*1.21,1.34,0,.13,2.68,.26,0x3b2a21)
+  box(a,0,2.63,0,2.54,.15,.25,0x3b261c)
+  box(a,-1.42,1.44,.12,.2,.28,.05,0x99927e)
+  box(a,2.65,1.8,.18,.15,3.6,.18,0x523126)
+  for(let k=0;k<4;k++)box(a,2.65,k+.3,.18,.18,.12,.21,0x222b2f)
   windowAt(o,8.62*s,z,-s*Math.PI/2)
-  if(i%2===0){lamp(o,0,z);bulb(o,0,2.93,z,0xb0eeff,7,6.8)}
+  if(i%2===0){lamp(o,0,z);bulb(o,0,2.93,z,0x6ca6a1,2.2,5.6)}
  }
  windowAt(o,0,-10.46,0)
- for(let i=0;i<3;i++)box(o,1.85+i*.19,3.33,0,.12,.12,21,0x7c4a35)
- for(const z of [-3.5,3.5]){sheet(o,0,2.85,z,1.66,.37,sign('电梯  ↑','#123c32','#9affd3',196),Math.PI);box(o,0,3.24,z,.05,.68,.05,0x162628)}
+ for(let i=0;i<3;i++)box(o,1.85+i*.19,3.33,0,.12,.12,21,0x543223)
+ for(const z of [-3.5,3.5]){sheet(o,0,2.85,z,1.66,.37,sign('升降機  ↑','#0b241e','#6ec9a4',196),Math.PI);box(o,0,3.24,z,.05,.68,.05,0x101c1e)}
 }
 function item(a,i){
  const b=(...args)=>box(a,...args)
@@ -194,8 +227,8 @@ function batch(o){
 }
 function build(floor){
  const o=new T.Scene(),w=floor?17.3:14,d=floor?21:10
- o.background=new T.Color(0x12202a);o.fog=new T.FogExp2(floor?0x0c212b:0x142536,floor?.056:.045)
- o.add(new T.HemisphereLight(0xb8d5ff,0x918076,floor?.69:1.04))
+ o.background=new T.Color(floor?0x04070b:0x070d14);o.fog=new T.FogExp2(floor?0x04080d:0x081018,floor?.092:.058)
+ o.add(new T.HemisphereLight(floor?0x5a7882:0x7c97a8,floor?0x241f1c:0x453b35,floor?.24:.58))
  sheet(o,0,0,0,w,d,surface('floor',w,d)).rotation.x=-Math.PI/2
  sheet(o,0,3.6,0,w,d,surface('ceiling',w,d)).rotation.x=Math.PI/2
  for(const s of [-1,1]){
@@ -205,7 +238,7 @@ function build(floor){
  lift(o,floor);if(floor)flats(o);else officeSet(o)
  const blob=texture(64,64,c=>{
   const g=c.createRadialGradient(32,32,3,32,32,32)
-  g.addColorStop(0,'#060916dd');g.addColorStop(.56,'#060916aa');g.addColorStop(1,'#06091600');c.fillStyle=g;c.fillRect(0,0,64,64)
+  g.addColorStop(0,'#04060fee');g.addColorStop(.56,'#04060fbb');g.addColorStop(1,'#04060f00');c.fillStyle=g;c.fillRect(0,0,64,64)
  })
  const shadow=new T.MeshBasicMaterial({map:blob,transparent:true,depthWrite:false})
  for(const [x,z,w,d] of floor?flat:office)if(w!==.18&&w!==6)sheet(o,x,.01,z,w*1.5+.75,d*1.5+.75,shadow).rotation.x=-Math.PI/2
@@ -231,14 +264,14 @@ export function world(canvas){
  const cam=new T.PerspectiveCamera(70,1,.04,40)
  const lobby=build(false),floor=build(true)
  const dress=furnish(floor,{box,group,sheet,texture,sign,picture,batch})
- const light=new T.SpotLight(0xffe2ab,15,12,.51,.67,1.34)
+ const light=new T.SpotLight(0xffd996,16.5,11.5,.46,.74,1.4)
  cam.add(light,light.target);light.position.set(.12,-.1,0);light.target.position.set(0,0,-4)
  const held=group(cam,.225,-.186,-.37);held.rotation.x=.19;held.rotation.y=.15;held.scale.setScalar(.76)
  box(held,0,0,0,.095,.095,.33,0x263747);box(held,0,0,-.17,.135,.135,.12,0x384252)
  box(held,0,0,-.14,.138,.138,.027,0xeaa936);box(held,0,-.045,.055,.136,.12,.12,0xbf825d)
  box(held,0,.046,.01,.049,.014,.042,'#e6a446')
- const h=group(floor),aura=bulb(floor,0,0,0,0xff9a3b,3.4,3.65)
- const coat=group(h),uniform=0x223447,trim=0xb28143
+ const h=group(floor),aura=bulb(floor,0,0,0,0xff6a24,2.9,4.5)
+ const coat=group(h),uniform=0x16202b,trim=0x8c6332
  const b=(...v)=>box(coat,...v)
  b(0,1.035,0,.68,.98,.44,uniform);b(0,1.31,.02,.84,.29,.52,uniform)
  b(0,.88,0,.73,.14,.49,0x201e22);b(0,.88,.265,.19,.115,.03,trim)
@@ -342,16 +375,18 @@ export function world(canvas){
   const economy=quality<.8,age=g.time-g.eventTime
   const dip=calm?0:Math.max(0,1-Math.abs(age-1.65)/1.65)
   const storm=calm?0:Math.max(0,1-Math.abs(g.time%23-7.5)/.75)
-  const alarm=calm?0:g.found.length===3?.5+.15*Math.sin(g.time*2):dip
+  const alarm=calm?0:g.found.length===3?.55+.2*Math.sin(g.time*2.6):dip
+  const flick=!calm&&Math.sin(t*29)*Math.sin(t*7.3)>.8?.32:1
+  const nearGuard=h.visible?Math.max(0,1-dist(g.ghost,me)/8):0
   const inside=Math.abs(me.x)>2.72
   const ri=clamp(Math.round((7-me.z)/7),0,2)*2+(me.x>0?1:0)
   for(const l of fixedLights)l.visible=!economy
   hallLight.visible=true
   hallLight.position.set(inside?side(ri)*5.82:0,2.63,inside?roomZ(ri):clamp(me.z,-7,9))
-  hallLight.color.setHex(inside?roomColors[ri]:0x9bdeff).lerp(alarmColor,alarm)
-  hallLight.intensity=(inside?6:economy?5:1.3)*(1-dip*.72)+alarm*2
+  hallLight.color.setHex(inside?roomColors[ri]:0x5da19b).lerp(alarmColor,alarm)
+  hallLight.intensity=((inside?2.5:economy?2.4:.75)*(1-dip*.78)+alarm*1.4)*flick
   aura.position.set(h.position.x+.45*Math.cos(h.rotation.y)+.54*Math.sin(h.rotation.y),.69,h.position.z+.54*Math.cos(h.rotation.y)-.45*Math.sin(h.rotation.y));aura.visible=!economy&&h.visible
-  floor.children[0].intensity=(economy?.68:.53)+storm*.36-dip*.28-(!calm&&h.visible&&dist(g.ghost,me)<5?.09*(1+Math.sin(3*t)):0)
+  floor.children[0].intensity=Math.max(.1,(economy?.28:.21)+storm*.24-dip*.14-(!calm?nearGuard*.09*(1+.4*Math.sin(4*t)):0))
   let closest=9;glow.visible=false
   for(const i of rooms){
    const a=things[i];a.visible=g.tasks.includes(i)&&!g.found.includes(i)

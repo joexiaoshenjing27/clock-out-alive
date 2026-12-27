@@ -1,10 +1,10 @@
 import {guard,nightStep,noise,interact} from './night.mjs'
-export const objects=['自己响的电话','倒走的闹钟','收不到台的电视机','悬空的收音机','会发光的盆栽','没人抱的玩偶']
+export const objects=['自響電話','倒走鬧鐘','雪花電視','懸空收音機','發光盆栽','詭異玩偶']
 export const seats=[-.65,.65,-1.95,1.95]
 export const roomZ=i=>7-Math.floor(i/2)*7
 export const side=i=>i%2?1:-1
-export const names=['电话值班室','钟表铺','监控室','深夜电台','花房','玩具间']
-export const whispers=['听筒里传来了你刚才的脚步声。','所有指针都停在了两点十七分。','画面里，电梯前还站着一个人。','电台正在重播你明天的寻人启事。','叶子上的水珠正往天花板上落。','刚刚坐在窗边的熊，换了个方向。']
+export const names=['電話總機','鐘錶行','監控室','深夜電台','花房','玩具間']
+export const whispers=['聽筒裡，傳來你的腳步聲。','所有指針停在 02:17。','畫面裡，升降機前多了一人。','電台正播報你的尋人啟事。','水珠正往天花板倒流。','窗邊的熊，轉過頭了。']
 export const tableX=[-.57,.24,.55,-.45,.42,-.36]
 export const target=i=>({x:side(i)*6.65,z:roomZ(i)+side(i)*tableX[i]})
 export const rooms=Array.from({length:6},(_,i)=>i)
@@ -36,24 +36,24 @@ export const inLift=(p,floor)=>Math.abs(p.x)<2.1&&(floor?p.z>8.35:p.z< -2.85)
 export const nearItem=(p,g)=>g.tasks.find(i=>!g.found.includes(i)&&insideRoom(p,i)&&dist(p,target(i))<2.45)
 export const nearDoor=(p,g)=>g.phase==='floor'?rooms.find(i=>Math.abs(p.x-side(i)*gap)<1.45&&Math.abs(p.z-roomZ(i))<1.38):undefined
 export const occupied=(g,i)=>[...g.players,g.ghost].some(p=>Math.abs(p.x-side(i)*gap)<.5&&Math.abs(p.z-roomZ(i))<1.55)
-export const pings=['它在我这','快走']
+export const pings=['它在我這','快走']
 export const shop=[
- {id:'battery',name:'强光电池',cost:200,desc:'下局手电定身延至 2.2 秒，冷却降至 7 秒'},
- {id:'shoes',name:'软底胶鞋',cost:180,desc:'下局冲刺脚步声范围降至 2.5 米'},
- {id:'decoy',name:'发条声诱',cost:150,desc:'七楼按 Q 放置闹钟，2.5 秒后响铃引开查夜人'}
+ {id:'battery',name:'強光電池',cost:200,desc:'定身 2.2s · 冷卻 7s'},
+ {id:'shoes',name:'軟底膠鞋',cost:180,desc:'奔跑聲距減半'},
+ {id:'decoy',name:'發條聲誘',cost:150,desc:'按 Q 放鬧鐘引開查夜人'}
 ]
 export function titleFor(p){
- if(p.rescues>0)return '临时保安'
- if(p.hides>0)return '柜中常客'
- if(p.stuns>0)return '强光卫士'
- if(p.count>=2)return '金牌摄影'
+ if(p.rescues>0)return '臨時保安'
+ if(p.hides>0)return '櫃中常客'
+ if(p.stuns>0)return '強光衛士'
+ if(p.count>=2)return '金牌攝影'
  return ''
 }
 const fresh=()=>({hide:null,held:0,immune:0,rescue:null,help:0,run:false,stepAt:0,serial:0,pingAt:-10,rescues:0,hides:0,stuns:0,hidMark:false,decoy:0})
 export function game(code=''){return {code,phase:'lobby',round:0,time:0,players:[],tasks:[],found:[],doors:[],pings:[],gear:[],bank:0,decoy:null,mimic:null,mimicAt:18,mimicCount:0,mimicEvent:-30,eventTime:-30,ghost:guard(),pay:0}}
 export function join(g,id,name){
  const slot=seats.findIndex((_,k)=>!g.players.some(p=>p.slot===k))
- g.players.push({id,name:name.trim().slice(0,12)||'调查员 0'+(slot+1),slot,x:seats[slot],z:3.25,yaw:0,lit:true,ready:false,count:0,...fresh()})
+ g.players.push({id,name:name.trim().slice(0,12)||'調查員 0'+(slot+1),slot,x:seats[slot],z:3.25,yaw:0,lit:true,ready:false,count:0,...fresh()})
 }
 export function next(g){
  if(!g.players.length||g.phase==='pay'||!g.players.every(p=>p.ready))return

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-HK">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>活着下班 · 查夜人 | Clock Out Alive v1.0</title>
+<title>活著下班 · 查夜人 | Clock Out Alive</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <link rel="preload" as="image" href="nightshift.webp">
@@ -11,32 +11,32 @@
 <main id="home">
  <div class="cover"></div>
  <section id="mainmenu">
- <div id="brand" role="img" aria-label="活着下班 Clock Out Alive"><div id="title"></div><div class="english">CLOCK OUT ALIVE</div></div>
+ <div id="brand" role="img" aria-label="活著下班 Clock Out Alive"><div id="title"></div><div class="english">CLOCK OUT ALIVE</div></div>
  <nav>
-  <button data-i="plus" id="create" class="primary">创建房间</button>
-  <button data-i="team" id="join">加入房间</button>
-  <button data-i="solo" id="single">单人试玩</button>
-  <button data-i="book" id="how">操作指南</button>
+  <button data-i="plus" id="create" class="primary">開設房間</button>
+  <button data-i="team" id="join">加入房間</button>
+  <button data-i="solo" id="single">單人值班</button>
+  <button data-i="book" id="how">說明</button>
  </nav>
  </section>
- <footer><span data-i="headset">建议佩戴耳机游玩</span><span class="version"><b>查夜人</b> V1.0</span></footer>
+ <footer><span data-i="headset">建議佩戴耳機</span><span class="version"><b>九龍夜班</b> V1.1</span></footer>
 </main>
-<div id="tools"><button id="mute" data-i="audio" aria-label="静音"></button><button data-i="gear" id="settings" aria-label="设置"></button></div>
+<div id="tools"><button id="mute" data-i="audio" aria-label="靜音"></button><button data-i="gear" id="settings" aria-label="設定"></button></div>
 <section id="hud" hidden>
- <div id="tint"></div><div id="slit" hidden></div><div id="stamp" hidden>留 岗</div>
+ <div id="tint"></div><div id="slit" hidden></div><div id="stamp" hidden>留 崗</div>
  <div id="job"><b id="loc"></b><div id="goal"></div><div id="party"></div><div id="danger"></div><div id="calls"></div></div>
- <button id="pause" data-i="pause" aria-label="暂停"></button>
- <button id="shopBtn" type="button" hidden>B 装备库</button>
- <button id="decoyBtn" type="button" hidden>Q 声诱</button>
- <div id="pings" hidden><button type="button" data-ping="0">1 它在我这</button><button type="button" data-ping="1">2 快走</button></div>
+ <button id="pause" data-i="pause" aria-label="暫停"></button>
+ <button id="shopBtn" type="button" hidden>B 裝備庫</button>
+ <button id="decoyBtn" type="button" hidden>Q 聲誘</button>
+ <div id="pings" hidden><button type="button" data-ping="0">1 它在我這</button><button type="button" data-ping="1">2 快走</button></div>
  <div id="aim"></div><div id="hint"></div><div id="notice"></div>
  <div id="snapshot" hidden></div>
- <div id="keyline">WASD 移动　 拖动鼠标转向　 Shift 奔跑　 F 手电筒　 E 交互　 Esc 菜单</div>
- <div id="touch"><div id="pad"><div></div></div><button id="flash" aria-label="手电筒" data-i="torch"></button><button id="use">交互</button></div>
+ <div id="keyline">WASD 移動 · Shift 奔跑 · F 電筒 · E 互動 · Esc 選單</div>
+ <div id="touch"><div id="pad"><div></div></div><button id="flash" aria-label="電筒" data-i="torch"></button><button id="use">互動</button></div>
 </section>
-<div id="transit" hidden><span>平安大厦　·　七楼<small>02:17　查夜人上岗</small></span></div>
-<div id="end" hidden><article><small>平安灵异调查公司</small><h2>下班打卡</h2><div id="report"></div><button class="primary" id="again">全队返回办公室</button><button id="quit">离开房间</button></article></div>
-<div id="overlay" hidden><article role="dialog" aria-modal="true" aria-labelledby="heading"><button id="close" aria-label="关闭" data-i="cross"></button><h2 id="heading"></h2><div id="content"></div></article></div>
+<div id="transit" hidden><span>平安大廈 · 7F<small>02:17</small></span></div>
+<div id="end" hidden><article><small>平安靈異調查社</small><h2>下班打卡</h2><div id="report"></div><button class="primary" id="again">返回辦公室</button><button id="quit">離開</button></article></div>
+<div id="overlay" hidden><article role="dialog" aria-modal="true" aria-labelledby="heading"><button id="close" aria-label="關閉" data-i="cross"></button><h2 id="heading"></h2><div id="content"></div></article></div>
 <script>window.roomBase='__PORT_8765__'</script>
 <script defer src="game.js"></script>
 </body></html>

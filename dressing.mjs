@@ -203,7 +203,7 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
     for(let j=0;j<3;j++)monitor(a,n*2.69,.52+j*.86,-5.47,0,1.05)
    }
    batch(hands);batch(stopped)
-   recording=sheet(a,0,2.98,-5.69,1.71,.35,sign('录像中  02:17','#17251d','#8dfbad'))
+   recording=sheet(a,0,2.98,-5.69,1.71,.35,sign('錄影中  02:17','#101c16','#6ed48d'))
   }else if(i===3){
    counter(-2.72,.85,3.18,0x4a3d31);counter(2.77,1.93,3.04,ink)
    print(a,2,-3.27,2.1,-3.3,1.94,Math.PI/2)
@@ -213,7 +213,7 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
     b(-2.68+.2*Math.sin(j*1.3),1.12,-2.53-.197*j,.089,.07,.13,j%4?0xcfd6d3:0xaa3425)
     for(let k=0;k<4;k++)b(2.219,.33+k*.44,-2.31-j*.21,.05,.11,.14,(j+k)%5?0x464946:red)
    }
-   broadcast=sheet(a,0,2.96,-5.62,1.95,.42,sign('ON  AIR','#551c1c','#ff9a82'))
+   broadcast=sheet(a,0,2.96,-5.62,1.95,.42,sign('ON  AIR','#421212','#e06c58'))
    for(const s of [-1,1]){b(s*2.57,1.12,-5.64,.81,2.24,.5,ink);for(const y of [.66,1.59])b(s*2.57,y,-5.36,.62,.64,.09,0x51535d)}
   }else if(i===4){
    for(const n of [-1,1]){
@@ -244,9 +244,9 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
   const z=7-n*7
   for(const s of [-1,1]){
    box(path,s*2.49,2.73,z-2,.19,.17,.4,n%2?red:cream)
-   pool(path,s*2.38,2.67,z-2,1.8,1.9,n%2?red:cream,.36,-s*Math.PI/2)
+   pool(path,s*2.38,2.67,z-2,1.6,1.7,n%2?red:cream,.22,-s*Math.PI/2)
   }
-  pool(path,0,.026,z,4.7,6.3,n===1?'#bd5444':'#6cc9df',.18).rotation.x=-Math.PI/2
+  pool(path,0,.026,z,4.2,5.6,n===1?'#8c2a22':'#3d7885',.12).rotation.x=-Math.PI/2
   for(let j=0;j<3;j++){
    if(!n)box(path,-2.31+.128*j,3.34,0,.084,.088,20.95,j===1?0x535147:0x323536)
    const z0=z-1.37+j*.13
@@ -257,25 +257,25 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
   }
  }
  for(const z of [-3.5,3.5]){
-  sheet(path,0,2.85,z+.016,1.66,.37,sign(z>0?'703 - 706  ↑':'705 - 706  ↑','#143731','#91f6cc',229))
+  sheet(path,0,2.85,z+.016,1.66,.37,sign(z>0?'703 - 706  ↑':'705 - 706  ↑','#0b211d','#6bc4a0',229))
   for(let k=0;k<6;k++){
    const s=k%2?1:-1
    box(path,s*(1.75+.42*Math.sin(k*22)),.036,z+Math.sin(k*7)*.85,.29,.012,.42,k%2?0x9b9786:0x807052,k)
   }
  }
  for(const s of [-1,1]){
-  box(path,s*1.94,1.75,-10.34,.17,3.5,.19,0x713c2f)
+  box(path,s*1.94,1.75,-10.34,.17,3.5,.19,0x542c22)
   for(let j=0;j<4;j++)box(path,s*1.94,.42+j*.78,-10.34,.22,.09,.25,ink)
  }
- sheet(path,0,2.98,-10.38,2.25,.47,sign('平 安 大 厦','#471d20','#ff7860'))
- pool(path,0,2.85,-10.16,3.8,1.9,red,.25)
+ sheet(path,0,2.98,-10.38,2.25,.47,sign('平 安 大 廈','#3b1214','#e3523f'))
+ pool(path,0,2.85,-10.16,3.8,1.9,red,.32)
  batch(path)
  const shade=group(o)
- box(shade,0,1.79,0,.39,.54,.33,'#0a1119')
- box(shade,0,.92,0,.52,1.38,.34,'#0b121a')
+ box(shade,0,2.04,0,.36,.52,.3,'#05080d')
+ box(shade,0,1.02,0,.46,1.62,.3,'#06090f')
  for(const n of [-1,1]){
-  box(shade,.29*n,1,0,.11,1.16,.18,'#0d121a').rotation.z=.06*n
-  box(shade,.14*n,.18,0,.13,.36,.18,'#0b1219')
+  box(shade,.26*n,1.12,0,.1,1.32,.16,'#070a10').rotation.z=.07*n
+  box(shade,.13*n,.18,0,.12,.38,.16,'#05080d')
  }
  const fan=group(o,0,3,-9)
  box(o,0,3.27,-9,.07,.51,.07,ink);box(fan,0,0,0,.27,.24,.27,ink)
@@ -292,15 +292,15 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
   }
   switchboard.visible=g.found.includes(0)
   stopped.visible=g.found.includes(1);hands.visible=!stopped.visible
-  recording.material=g.found.includes(2)?sign('多出一人','#481616','#ff917d'):sign('录像中  02:17','#17251d','#8dfbad')
-  broadcast.material=g.found.includes(3)?sign('明日寻人','#551c1c','#ffbe86'):sign('ON  AIR','#551c1c','#ff9a82')
+  recording.material=g.found.includes(2)?sign('多出一人','#481010','#ff6e5a'):sign('錄影中  02:17','#101c16','#6ed48d')
+  broadcast.material=g.found.includes(3)?sign('明日尋人','#4a1212','#ff9e68'):sign('ON  AIR','#421212','#e06c58')
   bear.rotation.y=g.found.includes(5)?-1.18:0
   for(const [i,map] of drops.entries())map.offset.y=(map.offset.y+dt*(i===4&&g.found.includes(4)?-.56:.56))%1
   for(const m of dials)m.rotation.z=stopped.visible?0:.28*Math.sin(t*3.13)
   for(const m of fans)m.rotation.y=t*.97
-  const event=t-g.eventTime,pass=event<6?event-1.3:(t+19)%24-1
-  shade.visible=!calm&&pass>0&&pass<3.8&&Math.abs(me.z+9)>4.3&&Math.abs(me.x)<2.68
-  shade.position.set(-2.24+pass*1.18,0,-9.25)
+  const event=t-g.eventTime,pass=event<6?event-1.1:(t+14)%17-1
+  shade.visible=!calm&&pass>0&&pass<3.6&&Math.abs(me.z+9)>4.3&&Math.abs(me.x)<2.68
+  shade.position.set(-2.24+pass*1.22,0,-9.25)
   last=t
  }
  update.sections=sections
