@@ -1,4 +1,11 @@
 {
+  "name": "clock-out-alive",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server.mjs",
+    "test": "node --test night.test.mjs"
+  },
   "dependencies": {
     "@fontsource/black-ops-one": "^6.0.0",
     "@fontsource/noto-sans-sc": "^6.0.0",

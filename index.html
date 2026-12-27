@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>活着下班 · 雨夜来电 | Clock Out Alive v0.2</title>
+<title>活着下班 · 查夜人 | Clock Out Alive v0.3 Alpha</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <link rel="preload" as="image" href="nightshift.webp">
@@ -19,18 +19,19 @@
   <button data-i="book" id="how">操作指南</button>
  </nav>
  </section>
- <footer><span data-i="headset">建议佩戴耳机游玩</span><span class="version"><b>雨夜来电</b> V0.2.0</span></footer>
+ <footer><span data-i="headset">建议佩戴耳机游玩</span><span class="version"><b>查夜人</b> V0.3 ALPHA</span></footer>
 </main>
 <div id="tools"><button id="mute" data-i="audio" aria-label="静音"></button><button data-i="gear" id="settings" aria-label="设置"></button></div>
 <section id="hud" hidden>
- <div id="tint"></div><div id="job"><b id="loc"></b><div id="goal"></div><div id="party"></div></div>
+ <div id="tint"></div><div id="slit" hidden></div><div id="stamp" hidden>留 岗</div>
+ <div id="job"><b id="loc"></b><div id="goal"></div><div id="party"></div><div id="danger"></div></div>
  <button id="pause" data-i="pause" aria-label="暂停"></button>
  <div id="aim"></div><div id="hint"></div><div id="notice"></div>
  <div id="snapshot" hidden></div>
  <div id="keyline">WASD 移动　 拖动鼠标转向　 Shift 奔跑　 F 手电筒　 E 交互　 Esc 菜单</div>
  <div id="touch"><div id="pad"><div></div></div><button id="flash" aria-label="手电筒" data-i="torch"></button><button id="use">交互</button></div>
 </section>
-<div id="transit" hidden><span>平安大厦　·　七楼<small>02:17　雨夜来电</small></span></div>
+<div id="transit" hidden><span>平安大厦　·　七楼<small>02:17　查夜人上岗</small></span></div>
 <div id="end" hidden><article><small>平安灵异调查公司</small><h2>下班打卡</h2><div id="report"></div><button class="primary" id="again">全队返回办公室</button><button id="quit">离开房间</button></article></div>
 <div id="overlay" hidden><article role="dialog" aria-modal="true" aria-labelledby="heading"><button id="close" aria-label="关闭" data-i="cross"></button><h2 id="heading"></h2><div id="content"></div></article></div>
 <script>window.roomBase='__PORT_8765__'</script>

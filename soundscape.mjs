@@ -23,14 +23,24 @@ export function soundscape(ctx,master){
   amp.gain.setValueAtTime(.0001,t);amp.gain.exponentialRampToValueAtTime(gain,t+Math.min(len*.21,.09));amp.gain.exponentialRampToValueAtTime(.0001,t+len)
   amp.connect(st).connect(master);src.start(t);src.stop(t+len)
  }
- let beat=-1,loop=-1,vol=0,doors='',count=0
+ let beat=-1,loop=-1,vol=0,doors='',count=0,keysAt=0
  function stop(){weather.gain.setTargetAtTime(0,ctx.currentTime,.16);vol=0;beat=loop=-1;doors='';count=0}
  function step(g,p,paused){
   if(!g||g.phase==='pay'){if(vol)stop();return}
   const floor=g.phase==='floor',time=g.time
-  const volume=paused?.008:floor?.064+.011*Math.min(5,Math.abs(p.x)):.031
+  const volume=paused?.008:p.hide!=null?.027:floor?.064+.011*Math.min(5,Math.abs(p.x)):.031
   if(Math.abs(volume-vol)>.003){vol=volume;weather.gain.setTargetAtTime(vol,ctx.currentTime,.28)}
   if(!floor||paused){doors='';count=g.found.length;return}
+  const h=g.ghost,dg=dist(p,h)
+  if(time<keysAt-1.5)keysAt=0
+  if(dg<10&&!h.stun&&time>=keysAt){
+   const chase=h.mode==='chase',pan=((h.x-p.x)*Math.cos(p.yaw)-(h.z-p.z)*Math.sin(p.yaw))/Math.max(1,dg)
+   const level=(p.hide!=null?.058:.095)*Math.min(1,3.2/Math.max(1,dg))
+   keysAt=time+(h.lock!=null?.32:chase?.41:.84)
+   if(h.lock==null)play(104,.21,level*1.4,pan,0,43,'triangle')
+   for(let j=0;j<3;j++)play([1540,2120,1340][j],.19,level*.33,pan,.05+j*.054)
+   if(chase&&h.target===p.id){play(91,.26,.11,0,0,54);play(72,.21,.078,0,.17,49)}
+  }
   const bits=g.doors.map(Number).join('')
   if(doors&&doors!==bits){
    const i=g.doors.findIndex((v,i)=>Number(v)!==Number(doors[i]))

@@ -1,0 +1,80 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {game,join,next,tick,action,side,roomZ,rooms,walk} from './rules.mjs'
+import {noise,clearSight,spot,nearHide} from './night.mjs'
+
+function start(n=1){
+ const g=game()
+ for(let i=0;i<n;i++){join(g,'p'+i,'');g.players[i].ready=true;g.players[i].lit=false}
+ next(g);g.time=12
+ for(const p of g.players)p.lit=false
+ return [g,g.ghost,...g.players]
+}
+function stand(p,i){Object.assign(p,spot(i),{yaw:i%2?Math.PI:0})}
+for(const i of rooms){
+ test('70'+(i+1)+' · unseen, occupied, blocked exit, safe exit and witnessed entry',()=>{
+  for(let j=0;j<5;j++){
+   const [g,h,p,q]=start(2)
+   g.doors[i]=true
+   stand(p,i);stand(q,i)
+   Object.assign(h,{mode:'search',x:0,z:roomZ(i),yaw:0})
+   assert.equal(nearHide(p,g),i)
+   action(g,p,{hide:i});action(g,q,{hide:i})
+   assert.equal(p.hide,i);assert.equal(q.hide,null)
+   tick(g,.5)
+   Object.assign(h,{x:side(i)*3.72,z:roomZ(i)-side(i)*(1+j*.12),yaw:i%2?0:Math.PI})
+   Object.assign(q,{x:0,z:9})
+   tick(g,4)
+   assert.equal(p.hide,i);assert.equal(p.held,0);assert.notEqual(h.mode,'inspect')
+   const actual=g.players
+   g.players=[p,...[0,.54,-.42,.93].map(d=>({x:spot(i).x+d*side(i),z:spot(i).z}))]
+   action(g,p,{exit:true});assert.equal(p.hide,i);g.players=actual
+   action(g,p,{exit:true});assert.equal(p.hide,null);assert.equal(p.lit,false)
+   const old={...p};walk(old,0,side(i)*2,true,g.doors)
+   assert.ok(Math.abs(old.z-roomZ(i))<1.5)
+   stand(p,i);Object.assign(h,{mode:'search',yaw:i%2?0:Math.PI})
+   action(g,p,{hide:i});assert.equal(h.mode,'inspect')
+   tick(g,1.95);assert.equal(p.held,0)
+   tick(g,1.7);assert.ok(p.held>0);assert.equal(p.hide,null)
+   tick(g,6);assert.equal(p.held,0);assert.ok(p.immune>0)
+  }
+ })
+}
+test('gate blocks light, sight, rescue and walking; guard investigates a sound without using live coordinates',()=>{
+ const [g,h,p,q]=start(2)
+ Object.assign(h,{x:1.6,z:0,yaw:Math.PI/2})
+ Object.assign(p,{x:3.18,z:0,lit:true,yaw:Math.PI/2})
+ Object.assign(q,{x:1.9,z:0,held:5})
+ assert.ok(!clearSight(g,h,p));action(g,p,{rescue:q.id});assert.equal(p.rescue,null)
+ noise(g,p,12);assert.equal(h.mode,'listen')
+ p.x=5;assert.equal(h.goal.x,3.18)
+ tick(g,1);assert.equal(h.mode,'search');assert.equal(h.cool,0);assert.equal(g.doors[3],false)
+ walk(p,-6,0,true,g.doors);assert.ok(p.x>=3.05)
+})
+test('chase loses sight, spends 2.5 seconds unlocking, gate temporarily cannot be shut',()=>{
+ const [g,h,p]=start()
+ Object.assign(h,{x:1.7,z:0,yaw:Math.PI/2})
+ Object.assign(p,{x:3.6,z:0});g.doors[3]=true
+ tick(g,.72);assert.equal(h.mode,'chase')
+ action(g,p,{index:3,open:false});p.x=5.2;tick(g,.1)
+ assert.equal(h.mode,'lost');assert.equal(h.goal.x,3.6)
+ tick(g,2.25);assert.equal(g.doors[3],false)
+ tick(g,1);assert.equal(g.doors[3],true)
+ p.x=3.8;action(g,p,{index:3,open:false});assert.equal(g.doors[3],true)
+})
+test('torch stun needs clear sight, respects cooldown',()=>{
+ const [g,h,p]=start()
+ Object.assign(h,{x:0,z:-3,yaw:0});Object.assign(p,{x:0,z:0,lit:true})
+ tick(g,.67);assert.ok(h.stun>1.4);tick(g,1.8);assert.equal(h.stun,0);assert.ok(h.cool>9)
+})
+test('rescue interruption, recovery, no lost photos; replay clears all timers',()=>{
+ const [g,h,p,q]=start(2)
+ g.found=g.tasks.slice()
+ Object.assign(p,{x:0,z:0,held:6});Object.assign(q,{x:1,z:0})
+ action(g,q,{rescue:p.id});tick(g,.71);q.x=2;tick(g,.1)
+ assert.equal(q.rescue,null);assert.ok(p.held<5.3)
+ q.x=1;action(g,q,{rescue:p.id});tick(g,1.6)
+ assert.equal(p.held,0);assert.ok(p.immune>7);assert.equal(g.found.length,3)
+ p.z=q.z=9;action(g,p);action(g,q);assert.equal(g.pay,520)
+ action(g,p);assert.equal(p.immune,0);assert.equal(g.phase,'lobby');assert.equal(g.found.length,0)
+})

@@ -2,6 +2,7 @@ import {decorate,icon} from './pixels.mjs'
 import {world} from './world.mjs'
 import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers} from './rules.mjs'
 import {soundscape} from './soundscape.mjs'
+import {shelters,nearHide,rescueTarget,exitSpot} from './night.mjs'
 const $=id=>document.getElementById(id),show=(id,v=true)=>$(id).hidden=!v
 decorate()
 const canvas=$('view'),keys=new Set(),touch=matchMedia('(pointer:coarse)').matches
@@ -51,7 +52,7 @@ function close(){
 $('close').onclick=close
 $('overlay').onclick=e=>{if(e.target===$('overlay'))close()}
 function guide(){
- modal('how','操作指南','<p>在电梯黄线内集合。七楼每对门里只有一间出现异常。听声音、找金色光点，靠近拍照。拍齐三张后回电梯撤离。</p><div>'+[['移动 / 奔跑','W A S D / Shift'],['转动视角','鼠标拖动 / 方向键'],['集合 / 拉闸 / 拍照','E'],['手电筒','F'],['游戏菜单','Esc']].map(([k,v])=>'<div class="row">'+k+'<span>'+v+'</span></div>').join('')+'</div><p>手机用左侧摇杆移动，滑动右侧转向，点「交互」操作。手电筒能赶走小鬼。被碰到只会短暂减速。</p><button class="primary" id="ok">知道了</button>')
+ modal('how','操作指南','<p>在电梯黄线内集合。每对房间里有一件异常，找金光拍齐三张，再回电梯。快门、铁闸和跑步声会引来查夜人。</p><div>'+[['移动 / 奔跑','W A S D / Shift'],['转动视角','鼠标拖动 / 方向键'],['交互 / 躲藏 / 救人','E'],['手电筒','F'],['游戏菜单','Esc']].map(([k,v])=>'<div class="row">'+k+'<span>'+v+'</span></div>').join('')+'</div><p>先关闸或绕开视线，再面向蓝白工牌躲藏。被目击时赶快离开！用手电照住它可让它停步。被抓后 6 秒自救，队友可提前救你。</p><p>手机左侧摇杆推到底奔跑，滑动右侧转向，点右下按钮交互。</p><button class="primary" id="ok">知道了</button>')
  $('ok').onclick=()=>g?pause():close()
 }
 $('how').onclick=guide
@@ -113,7 +114,7 @@ function switchPhase(){
  show('hud',phase!=='pay');show('view',phase!=='pay');show('end',phase==='pay')
  if(phase==='floor'){
   photos=[];$('report').replaceChildren()
-  ding();transit=now+1.6;show('transit');notice('每对门里有一件异常。听声音，找金光。',6.2)
+  ding();transit=now+1.6;show('transit');notice('找金光拍照。先甩开查夜人，再面向蓝牌躲藏。',7.8)
  }else{
   transit=0;show('transit',false)
   if(phase==='pay'){
@@ -129,13 +130,14 @@ function switchPhase(){
   }else notice(touch?'左侧移动，滑动右侧转向':'走到前方电梯的黄线内，按 E 集合',3.2)
  }
 }
-function changes(found,slow){
+function changes(found,held){
  if(g.phase!==phase){switchPhase();return}
  if(g.found.length>found){
   for(const i of g.found.slice(found))evidence(i)
   notice(whispers[g.found.at(-1)],3.65)
  }
- if(!slow&&me.slow>0){tone(340,.45,.17,'sine',0,120);notice('小鬼抱住了你的腿！移动暂时减慢',2.2)}
+ if(!held&&me.held>0){clear();tone(240,.46,.14,'triangle',0,85)}
+ if(held&&!me.held)notice('已脱困 · 8 秒保护',2)
 }
 const raw=window.roomBase
 const api=raw.startsWith('__PORT_')?location.origin:new URL(raw.replace(/\/$/,'')+'/',location.href).href.replace(/\/$/,'')
@@ -147,7 +149,7 @@ function disconnect(){
  if(c.token)fetch(api+'/sync',{method:'POST',body:JSON.stringify({token:c.token,leave:true}),keepalive:true}).catch(()=>{})
 }
 function pose(act=false){
- return {x:me.x,z:me.z,lit:me.lit,yaw,phase,round:g.round,act}
+ return {x:me.x,z:me.z,lit:me.lit,yaw,phase,round:g.round,act,run:me.run,serial:me.serial}
 }
 function receive(c,msg){
  if(conn!==c)return
@@ -158,14 +160,14 @@ function receive(c,msg){
  c.id=msg.id||c.id;c.token=msg.token||c.token
  const player=msg.g.players.find(p=>p.id===c.id)
  if(!player)return fail('你已离开房间')
- const found=g?.found.length||0,slow=me?.slow||0
- if(me&&phase===msg.g.phase&&dist(player,me)<2.4){
+ const found=g?.found.length||0,held=me?.held||0
+ if(me&&phase===msg.g.phase&&me.serial===player.serial&&player.hide==null&&!player.held&&dist(player,me)<2.4){
   const smooth={...player};walk(smooth,me.x-player.x,me.z-player.z,phase==='floor',msg.g.doors)
   if(dist(smooth,me)<.15){player.x=me.x;player.z=me.z}
   player.lit=me.lit
  }
  const count=g?.players.length
- g=msg.g;me=player;changes(found,slow)
+ g=msg.g;me=player;changes(found,held)
  if(count&&count!==g.players.length&&phase!=='pay')notice(count<g.players.length?'有队友加入了':'有队友离开了',1.4)
 }
 function connect(hello){
@@ -199,19 +201,20 @@ function connect(hello){
 }
 function act(){
  if(!g||activeModal||transit>now)return
- const door=nearDoor(me,g)
- if(door!=null&&g.doors[door]&&occupied(g,door)){notice('门口有人，先离开铁闸再关门。',1.4);return}
- const intent=door!=null?{index:door,open:!g.doors[door]}:true
- if(phase!=='pay'&&door==null&&nearItem(me,g)==null&&(!inLift(me,phase==='floor')||(phase==='floor'&&g.found.length<3))){
+ if(me.held)return
+ const door=nearDoor(me,g),i=nearItem(me,g),q=phase==='floor'&&rescueTarget(g,me),s=phase==='floor'?nearHide(me,g):null
+ const intent=me.hide!=null?{exit:true}:q?{rescue:q.id}:s!=null?{hide:s}:i!=null?{photo:i}:door!=null?{index:door,open:!g.doors[door]}:true
+ if(intent.index!=null&&g.doors[door]&&occupied(g,door)){notice('门口有人，先离开铁闸再关门。',1.4);return}
+ if(phase!=='pay'&&intent===true&&(!inLift(me,phase==='floor')||(phase==='floor'&&g.found.length<3))){
   notice(phase==='lobby'?'先走到电梯前的黄线内':g.found.length===3?'回到走廊尽头的电梯前':'靠近悬浮着的金色光点再调查',1.5);return
  }
  tone(550,.15)
- if(solo){const f=g.found.length;action(g,me);changes(f,me.slow)}
+ if(solo){const f=g.found.length;action(g,me,intent===true?null:intent);changes(f,me.held)}
  else if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(intent)))
  else if(conn)conn.act=intent
 }
 $('again').onclick=act;$('quit').onclick=quit
-function flash(){if(me&&!activeModal){me.lit=!me.lit;tone(180,.07,.14,'square',0,90)}}
+function flash(){if(me&&me.hide==null&&!me.held&&!activeModal){me.lit=!me.lit;tone(180,.07,.14,'square',0,90)}}
 $('flash').onclick=flash;$('use').onclick=act
 function running(){return g&&!activeModal&&phase!=='pay'&&now>=transit}
 window.addEventListener('keydown',e=>{
@@ -254,7 +257,33 @@ function hud(){
  const rem=g.tasks.filter(i=>!g.found.includes(i))
  let hint=''
  const door=nearDoor(me,g),room=floor?rooms.find(n=>insideRoom(me,n)):null
- if(i!=null)hint=k+'　拍照取证 · '+objects[i]
+ const h=g.ghost,s=floor?nearHide(me,g):null,q=floor&&rescueTarget(g,me),hidden=me.hide!=null
+ const seen=h.target===me.id,marked=seen&&h.mode==='inspect'
+ let danger='',button='交互'
+ if(floor){
+  if(me.held)danger='留岗中 · '+Math.ceil(me.held)+' 秒后自动脱困'
+  else if(me.immune)danger='脱困保护 · '+Math.ceil(me.immune)+' 秒'
+  else if(marked)danger=h.check?'正在开柜！快离开':'它看见你躲进来了！'
+  else if(h.stun)danger='手电生效 · 它停下了'
+  else if(h.lock!=null)danger='查夜人正在开闸 · 70'+(h.lock+1)
+  else if(h.alert===me.id)danger='它看向你了…'
+  else if(h.mode==='chase')danger=seen?'它看见你了！快跑':'查夜人正在追队友'
+  else if(h.mode==='lost'||h.mode==='search')danger='它正在搜寻 · 保持安静'
+  else if(h.mode==='listen')danger='它听到了 · 正在靠近'
+  else if(g.time<10)danger='巡楼倒计时 · '+Math.ceil(10-g.time)+' 秒'
+  else if(dist(h,me)<6)danger='附近有钥匙声'
+  if(h.cool>0&&!me.held&&!hidden)danger+=(danger?'　':'')+'强光 '+Math.ceil(h.cool)+'s'
+ }
+ const urgent=!!me.held||marked||(seen&&h.mode==='chase')
+ $('hud').classList.toggle('concealed',hidden);$('hud').classList.toggle('urgent',urgent)
+ $('danger').classList.toggle('hot',urgent);show('stamp',!!me.held);show('slit',hidden)
+ if(hidden&&$('slit').dataset.kind!==String(me.hide))$('slit').dataset.kind=me.hide
+ if(me.held)hint='等待自救，或让队友靠近救援'
+ else if(hidden){hint=exitSpot(g,me)?'已躲藏 · '+shelters[me.hide]+'　'+k+' 离开':'出口被挡，稍等片刻';button='离开'}
+ else if(q){hint=me.rescue?'救援中 · '+Math.floor(me.help/1.5*100)+'%':k+'　救援 · '+q.name;button='救援'}
+ else if(s!=null){hint=g.players.some(p=>p.hide===s)?'里面有人':k+'　躲藏 · '+shelters[s];button='躲藏'}
+ else if(i!=null){hint=k+'　拍照取证 · '+objects[i];button='拍照'}
+ else if(door!=null&&h.relock===door&&h.until>g.time)hint='铁闸卡住了 · '+Math.ceil(h.until-g.time)+' 秒'
  else if(door!=null&&(!g.doors[door]||!occupied(g,door)))hint=k+(g.doors[door]?'　关上铁闸　':'　拉开铁闸　')+'70'+(door+1)
  else if(lift&&(!floor||done))hint=me.ready?'已集合 '+ready+'/'+g.players.length+'　·　'+k+' 取消':k+'　集合'+(floor?'撤离':'出发')
  else if(floor&&done)hint='电梯在 701 和 702 室之间的走廊尽头'
@@ -262,12 +291,12 @@ function hud(){
  else if(!floor)hint='前往电梯　·　'+Math.ceil(dist(me,{x:0,z:-4}))+' m'
  const data={loc:(floor?(room!=null?'70'+(room+1)+' · '+names[room]:'平安大厦 · 7F'):'调查社 · 1F')+(solo?'':'　房间 '+g.code),
  goal:floor?(done?'返回电梯　'+ready+'/'+g.players.length+' 已集合':'拍照取证　'+g.found.length+' / 3　·　'+rem.map(j=>['前段','中段','尽头'][j>>1]).join(' ')):'电梯集合　'+ready+' / '+g.players.length,
- party:solo?'单人试玩':g.players.map(p=>(p.ready?'✓ ':'')+p.name).join(' · '),hint}
+ party:solo?'单人试玩':g.players.map(p=>(p.ready?'✓ ':'')+p.name+(p.held?'［求救］':p.hide!=null?'［藏］':'')).join(' · '),hint,danger,use:button}
  for(const [id,s] of Object.entries(data))if($(id).textContent!==s)$(id).textContent=s
  if(now>alertUntil)$('notice').textContent=''
  if(photoUntil&&now>photoUntil){show('snapshot',false);photoUntil=0}
 }
-let nextWhisper=0
+let lastHide=null,baseYaw=0
 function update(dt){
  now+=dt;music()
  ambient?.step(g,me,activeModal||document.hidden)
@@ -279,23 +308,23 @@ function update(dt){
   const key=n=>Number(keys.has(n))
   yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2.26*sense
   pitch=clamp(pitch+(key('ArrowUp')-key('ArrowDown'))*dt*1.68*sense,-1.28,1.28)
+  if(me.hide!==lastHide){
+   lastHide=me.hide;pitch=0
+   if(me.hide!=null){baseYaw=yaw=me.hide%2?.54:-Math.PI+.54;clear()}
+  }
+  if(me.hide!=null){yaw=clamp(yaw,baseYaw-.75,baseYaw+.75);pitch=clamp(pitch,-.3,.3)}
   me.yaw=yaw
   let x=key('KeyD')-key('KeyA')+joy[0],z=key('KeyS')-key('KeyW')+joy[1]
-  const l=Math.hypot(x,z),run=key('ShiftLeft')||key('ShiftRight'),speed=(me.slow?1.35:run?5.3:3.25)*dt/Math.max(l,1)
-  moving=l>.07
+  const l=Math.hypot(x,z),run=key('ShiftLeft')||key('ShiftRight')||(touch&&Math.hypot(...joy)>.96),speed=(run?5.3:3.25)*dt/Math.max(l,1)
+  moving=l>.07&&me.hide==null&&!me.held
+  me.run=!!run&&moving
   if(moving){
    walk(me,(x*Math.cos(yaw)+z*Math.sin(yaw))*speed,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed,phase==='floor',g.doors)
    if(!inLift(me,phase==='floor'))me.ready=false
    if(now>steps){tone(95,.14,.1,'triangle',0,42);steps=now+(run?.29:.45)}
   }
-  if(solo){const slow=me.slow;tick(g,dt);changes(g.found.length,slow)}
-  if(phase==='floor'&&now>nextWhisper){
-   if(dist(me,g.ghost)<6&&!g.ghost.hidden){
-    tone(240,.58,.09,'sine',0,395);tone(380,.64,.06,'sine',.28,218)
-    nextWhisper=now+3
-   }
-  }
- }
+  if(solo){const held=me.held;tick(g,dt);changes(g.found.length,held)}
+ }else me.run=false
  hud()
  draw(g,me,pitch,now,moving,brightness,calm)
 }

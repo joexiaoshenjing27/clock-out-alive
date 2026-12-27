@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {roomZ,side,tableX,rooms,names,clamp} from './rules.mjs'
+import {shelters} from './night.mjs'
 
 // Local space in each flat: doorway at (0,0), window at (0,-6).
 export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
@@ -114,6 +115,40 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
   const interior=group(m)
   sections.push(interior)
   a=group(interior)
+  // Same white-and-blue staff badge at eye level in every shelter.
+  const closet=group(a,2.49,0,-1.07);closet.rotation.y=-Math.PI/2
+  const c=(...v)=>box(closet,...v),paint=[0x48616c,0x704126,0x344851,0x542931,0x365748,0x80432d][i]
+  const height=[2.18,2.68,1.34,2.61,2.36,2.12][i]
+  c(0,height/2,0,1.33,height,1.35,paint)
+  c(0,height/2,.679,1.14,height-.19,.04,ink)
+  for(const n of [-1,1])c(.595*n,height/2,.713,.068,height,.07,brass)
+  if(i===0){
+   for(let j=0;j<5;j++){c(0,.28+j*.4,.715,1.08,.36,.05,paint);c(0,.29+j*.4,.765,.35,.065,.05,0xc2baa1)}
+  }else if(i===1){
+   c(0,2.18,.72,.76,.76,.07,brass)
+   c(0,2.18,.78,.65,.65,.06,0xe8d7a8)
+   for(let j=0;j<12;j++)c(.26*Math.sin(j*Math.PI/6),2.18+.26*Math.cos(j*Math.PI/6),.825,.04,.04,.02,ink)
+   c(.08,2.21,.83,.19,.035,.02,ink).rotation.z=.37
+   c(.122,2.154,.83,.25,.033,.02,ink).rotation.z=-.21
+   c(0,.8,.71,.042,1.29,.03,brass);c(0,.4,.73,.31,.3,.08,brass)
+  }else if(i===2){
+   c(0,1.33,0,1.34,.13,1.45,oak);monitor(closet,0,1.79,.09,0,.95)
+   for(let j=0;j<4;j++)c(-.44+j*.1,.92,.725,.035,.67,.03,0x232b2f)
+  }else if(i===3){
+   c(0,1.65,.71,.96,1.49,.05,0x416474)
+   for(let j=0;j<6;j++)c(0,1+j*.24,.74,.97,.035,.04,ink)
+  }else if(i===4){
+   for(let j=0;j<9;j++)c((j-4)*.122,1.18,.71,.14,2.32,.065,j%2?0x3c5744:0x5f7256)
+   c(0,2.34,.72,1.33,.09,.09,brass)
+  }else{
+   for(const s of [-1,1]){
+    c(.28*s,1.03,.72,.52,1.88,.045,paint);c(.117*s,.85,.77,.09,.08,.08,brass)
+    c(.29*s,1.73,.769,.22,.22,.04,0xe4b356).rotation.z=.78
+   }
+  }
+  const badge=i===2?1.18:1.4
+  c(0,badge,.805,1.03,.37,.06,'#d1eeeb')
+  sheet(closet,0,badge,.84,.97,.31,sign('躲藏  '+shelters[i],'#13506f','#e0ffff',233))
   // Separate materials and light falloff per interior.
   const rug=texture(128,90,(c,w,h)=>{
    c.fillStyle=['#784334','#34485b','#26403e','#69302b','#2c5746','#8a573e'][i];c.fillRect(0,0,w,h)

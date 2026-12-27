@@ -19,3 +19,8 @@
 ## v0.2 雨夜来电
 - Compare menu, rain outside, corridor at night, props in each of six rooms, gentle apparition, light changes and reduced-effects mode. No sudden loud sounds or rapid flashes.
 - Test metal gates both ways; a player in the doorway prevents closure. Check shared state, camera evidence, same payout, and clean replay.
+
+## v0.3 查夜人
+- Enter floor, observe patrol, move out of the lift, check visual warning, torch stun, chase and recovery. Silence and reduced effects must preserve the threat text.
+- Test all six hideouts. Compare entering unseen and witnessed; verify occupants are locked in place, have a slit view, and can exit with their light off.
+- Test occlusion, shutter noise, closing a gate on a pursuer, two simultaneous hide requests, interruption and completion of rescue, disconnect and clean replay.

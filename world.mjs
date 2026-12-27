@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {furnish} from './dressing.mjs'
+import {spot} from './night.mjs'
 import {flat,office,side,roomZ,rooms,target,dist,clamp} from './rules.mjs'
 const colors=[0xffbc28,0xe84e3d,0x56bcb4,0xb58bdd]
 const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry(),mats=new Map(),textures=new Map()
@@ -236,10 +237,25 @@ export function world(canvas){
  box(held,0,0,0,.095,.095,.33,0x263747);box(held,0,0,-.17,.135,.135,.12,0x384252)
  box(held,0,0,-.14,.138,.138,.027,0xeaa936);box(held,0,-.045,.055,.136,.12,.12,0xbf825d)
  box(held,0,.046,.01,.049,.014,.042,'#e6a446')
- const h=group(floor),aura=bulb(floor,0,0,0,0x83ecf9,2,3)
- box(h,0,0,0,.78,.81,.61,'#cfefef');box(h,0,.43,0,.61,.15,.5,'#cfefef')
- for(const s of [-1,1]){box(h,s*.18,.07,.31,.094,.19,.04,'#152737');box(h,s*.42,-.04,0,.19,.21,.31,'#bde3e9')}
- for(let i=-1;i<=1;i++)box(h,i*.29,-.44,0,.2,.17,.59,'#cfefef')
+ const h=group(floor),aura=bulb(floor,0,0,0,0xff9a3b,3.4,3.65)
+ const coat=group(h),uniform=0x223447,trim=0xb28143
+ const b=(...v)=>box(coat,...v)
+ b(0,1.035,0,.68,.98,.44,uniform);b(0,1.31,.02,.84,.29,.52,uniform)
+ b(0,.88,0,.73,.14,.49,0x201e22);b(0,.88,.265,.19,.115,.03,trim)
+ b(0,1.72,0,.53,.47,.47,0x10151e);b(0,1.985,0,.69,.21,.63,uniform)
+ b(0,1.896,.14,.71,.055,.64,0x171924);b(0,1.99,.33,.14,.12,.024,'#ffc363')
+ for(const n of [-1,1]){
+  b(n*.123,1.73,.24,.072,.053,.034,'#ffdc85')
+  b(n*.405,1.11,.02,.184,.65,.33,uniform);b(n*.41,.87,.02,.2,.07,.35,trim)
+  b(n*.41,.73,.034,.164,.16,.24,0x131620);b(n*.323,1.48,0,.17,.046,.39,trim)
+ }
+ for(let j=0;j<3;j++){b(0,1.08+j*.135,.289,.057,.05,.026,trim);b(-.35+j*.065,.7,.26,.03,.17+.04*j,.04,'#c6a661')}
+ b(.47,.51,.22,.06,.37,.07,trim)
+ b(.47,.48,.24,.24,.32,.24,'#ffce63')
+ for(const y of [.302,.66])b(.47,y,.24,.31,.062,.3,0x493521)
+ for(const n of [-1,1])b(.47+n*.12,.49,.36,.027,.35,.033,0x503c2e)
+ batch(coat)
+ const legs=[-1,1].map(n=>{const l=group(h,n*.175,.63,0);box(l,0,-.27,0,.24,.57,.29,0x1a2532);box(l,0,-.54,.05,.25,.16,.4,0x16171c);return l})
  const things=rooms.map(i=>{
   const {x,z}=target(i),a=group(floor,x,1.42,z)
   item(a,i)
@@ -307,7 +323,16 @@ export function world(canvas){
   if(cam.parent!==scene)scene.add(cam)
   cam.position.set(me.x,1.54+(moving?.035*Math.sin(t*11):0),me.z)
   cam.rotation.set(pitch,me.yaw,0,'YXZ');light.visible=me.lit;held.position.y=(cam.aspect<.8?-.253:-.214)+.004*Math.sin(t*3)
-  h.visible=g.ghost.hidden<=0;h.position.set(g.ghost.x,1.32+Math.sin(t*3)*.16,g.ghost.z);h.rotation.y=Math.atan2(me.x-h.position.x,me.z-h.position.z)
+  const ghost=g.ghost,hidden=me.hide!=null
+  held.visible=!hidden&&!me.held
+  if(hidden){
+   const p=spot(me.hide)
+   cam.position.set(p.x,me.hide===2?.72:1.37,p.z+.31*side(me.hide))
+  }
+  h.visible=scene===floor&&dist(ghost,cam.position)>.49
+  h.position.set(ghost.x,0,ghost.z);h.rotation.y=ghost.yaw||0
+  const gait=ghost.stun||ghost.check||ghost.lock!=null||ghost.mode==='search'||ghost.alert?0:Math.sin(g.time*(ghost.mode==='chase'?13:7))
+  legs[0].rotation.x=gait*.42;legs[1].rotation.x=-gait*.42;coat.rotation.z=ghost.stun?.17:gait*.024
   // Keep the flashlight and the nearest pool of ceiling light on slow renderers.
   const economy=quality<.8,age=g.time-g.eventTime
   const dip=calm?0:Math.max(0,1-Math.abs(age-1.65)/1.65)
@@ -320,7 +345,7 @@ export function world(canvas){
   hallLight.position.set(inside?side(ri)*5.82:0,2.63,inside?roomZ(ri):clamp(me.z,-7,9))
   hallLight.color.setHex(inside?roomColors[ri]:0x9bdeff).lerp(alarmColor,alarm)
   hallLight.intensity=(inside?6:economy?5:1.3)*(1-dip*.72)+alarm*2
-  aura.position.copy(h.position);aura.visible=!economy&&h.visible
+  aura.position.set(h.position.x+.45*Math.cos(h.rotation.y)+.54*Math.sin(h.rotation.y),.69,h.position.z+.54*Math.cos(h.rotation.y)-.45*Math.sin(h.rotation.y));aura.visible=!economy&&h.visible
   floor.children[0].intensity=(economy?.68:.53)+storm*.36-dip*.28-(!calm&&h.visible&&dist(g.ghost,me)<5?.09*(1+Math.sin(3*t)):0)
   let closest=9;glow.visible=false
   for(const i of rooms){
@@ -333,7 +358,7 @@ export function world(canvas){
    const {a,torch,feet}=peers.get(p.id)
    const v=dist(a.position,p)>.06
    a.position.x+=(p.x-a.position.x)*.42;a.position.z+=(p.z-a.position.z)*.42;a.rotation.y=p.yaw+Math.PI
-   torch.visible=p.lit;a.visible=dist(p,me)>.53
+   torch.visible=p.lit;a.visible=p.hide==null&&dist(p,me)>.53;a.scale.y=p.held?.62:1
    feet.forEach((f,i)=>f.rotation.x=v?Math.sin(t*10+i*Math.PI)*.5:0)
   }
   if(previousBrightness!==brightness){
