@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>活着下班 · Clock Out Alive</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="nightshift.webp">
+<body>
+<canvas id="view" hidden></canvas>
+<main id="home">
+ <div class="cover"></div>
+ <section id="mainmenu">
+ <div id="brand" role="img" aria-label="活着下班 Clock Out Alive"><div id="title"></div><div class="english">CLOCK OUT ALIVE</div></div>
+ <nav>
+  <button data-i="plus" id="create" class="primary">创建房间</button>
+  <button data-i="team" id="join">加入房间</button>
+  <button data-i="solo" id="single">单人试玩</button>
+  <button data-i="book" id="how">操作指南</button>
+ </nav>
+ </section>
+ <footer><span data-i="headset">建议佩戴耳机游玩</span><span class="version">V0.1.0</span></footer>
+</main>
+<div id="tools"><button id="mute" data-i="audio" aria-label="静音"></button><button data-i="gear" id="settings" aria-label="设置"></button></div>
+<section id="hud" hidden>
+ <div id="tint"></div><div id="job"><b id="loc"></b><div id="goal"></div><div id="party"></div></div>
+ <button id="pause" data-i="pause" aria-label="暂停"></button>
+ <div id="aim"></div><div id="hint"></div><div id="notice"></div>
+ <div id="keyline">WASD 移动　 拖动鼠标转向　 Shift 奔跑　 F 手电筒　 E 交互　 Esc 菜单</div>
+ <div id="touch"><div id="pad"><div></div></div><button id="flash" aria-label="手电筒" data-i="torch"></button><button id="use">交互</button></div>
+</section>
+<div id="transit" hidden><span>平安大厦　·　七楼</span></div>
+<div id="end" hidden><article><small>平安灵异调查公司</small><h2>下班打卡</h2><div id="report"></div><button class="primary" id="again">全队返回办公室</button><button id="quit">离开房间</button></article></div>
+<div id="overlay" hidden><article role="dialog" aria-modal="true" aria-labelledby="heading"><button id="close" aria-label="关闭" data-i="cross"></button><h2 id="heading"></h2><div id="content"></div></article></div>
+<script>window.roomBase='__PORT_8765__'</script>
+<script defer src="game.js"></script>
+</body></html>
