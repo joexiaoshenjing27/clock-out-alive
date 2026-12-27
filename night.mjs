@@ -142,7 +142,7 @@ export function interact(g,p,act){
   if(act?.exit&&g.time>=p.entered+.35){
    const out=exitSpot(g,p)
    if(out){
-    Object.assign(p,out,{hide:null,serial:p.serial+1})
+    Object.assign(p,out,{hide:null,hidMark:false,serial:p.serial+1})
     if(h.mode==='inspect'&&h.target===p.id)enter(h,'lost',out)
    }
   }
@@ -152,7 +152,7 @@ export function interact(g,p,act){
   const i=nearHide(p,g)
   if(i!=null&&act.hide===i&&!g.players.some(q=>q.hide===i)){
    const seen=g.time>=10&&h.mode!=='leave'&&!h.stun&&sees(g,p)
-   Object.assign(p,{hide:i,entered:g.time,lit:false,ready:false,run:false,rescue:null,serial:p.serial+1})
+   Object.assign(p,{hide:i,entered:g.time,hidMark:false,lit:false,ready:false,run:false,rescue:null,serial:p.serial+1})
    if(seen)enter(h,'inspect',spot(i),p.id)
   }
   return true
@@ -173,7 +173,10 @@ export function nightStep(g,dt){
   if(p.rescue){
    const q=g.players.find(q=>q.id===p.rescue)
    if(!q?.held||dist(q,p)>1.5||!clearSight(g,p,q)||p.held||p.hide!=null)p.rescue=null
-   else if((p.help+=dt)>=1.5){recover(q);p.rescue=null}
+   else if((p.help+=dt)>=1.5){recover(q);p.rescue=null;p.rescues=(p.rescues||0)+1}
+  }
+  if(p.hide!=null&&!p.hidMark&&g.time>=10&&dist(p,h)<7&&(h.mode!=='inspect'||h.target!==p.id)){
+   p.hidMark=true;p.hides=(p.hides||0)+1
   }
   if(p.run&&g.time>=p.stepAt){noise(g,p,5);p.stepAt=g.time+.8}
  }
@@ -185,9 +188,9 @@ export function nightStep(g,dt){
   return
  }
  if(g.time>=10){
-  const lit=!h.cool&&g.players.some(p=>p.lit&&!safe(p)&&p.hide==null&&dist(p,h)<5&&facing(p,h)>.91&&clearSight(g,p,h))
-  h.beam=lit?h.beam+dt:0
-  if(h.beam>=.6){h.stun=1.5;h.cool=12;h.beam=0;h.grab=0;return}
+  const flasher=!h.cool&&g.players.find(p=>p.lit&&!safe(p)&&p.hide==null&&dist(p,h)<5&&facing(p,h)>.91&&clearSight(g,p,h))
+  h.beam=flasher?h.beam+dt:0
+  if(h.beam>=.6){h.stun=1.5;h.cool=12;h.beam=0;h.grab=0;if(flasher)flasher.stuns=(flasher.stuns||0)+1;return}
   const target=g.players.find(p=>p.id===h.target)
   if(h.mode==='inspect'){
    if(!target||target.hide==null){search(h);return}

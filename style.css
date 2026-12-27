@@ -79,6 +79,12 @@ small{font-size:14px;color:var(--cyan)}
 #hint{bottom:16%;color:var(--yellow)}
 #danger:not(:empty){border-top:1px solid #537582;margin-top:5px;padding-top:4px;color:#ffcd6e;font-size:14px}
 #danger.hot{color:#ff9575}
+#calls:not(:empty){border-top:1px solid #3c5b69;margin-top:5px;padding-top:4px;color:var(--cyan);font-size:13px;max-width:34ch;overflow-wrap:anywhere}
+#pings{pointer-events:auto;position:absolute;left:3vw;bottom:10.5%;display:flex;gap:8px}
+#pings button{min-height:34px;padding:4px 12px;font-size:13px;letter-spacing:.06em;background:#081622de;border-color:#617c8a;color:#e6f4f7;box-shadow:0 3px #040b14}
+#pings button:hover,#pings button:focus-visible{color:var(--yellow);border-color:var(--yellow)}
+#pings button:disabled{opacity:.48;cursor:default}
+.badge{font-style:normal;font-size:12px;color:#241a19;background:var(--yellow);padding:1px 7px;margin-left:8px;letter-spacing:.06em}
 #slit{position:absolute;inset:0;background:linear-gradient(#060b11 0%,#111619 27%,#3c3425 28%,#0b1019 29%,transparent 30% 69%,#312519 70%,#151717 72%,#050a10 96%);box-shadow:inset 0 0 14vw 7vw #020508}
 #slit[data-kind="2"]{background:repeating-linear-gradient(93deg,transparent 0 18%,#0c1218 18% 19%,transparent 19% 33%),linear-gradient(#080e14 0 26%,transparent 27% 78%,#081018 80%)}
 #slit[data-kind="3"],#slit[data-kind="4"]{background:linear-gradient(90deg,#0b1118 5%,#23343aea 16%,transparent 19% 81%,#23343aea 84%,#090e13 95%);box-shadow:inset 0 0 15vh 8vh #030810}
@@ -90,7 +96,7 @@ small{font-size:14px;color:var(--cyan)}
 #hud.concealed #notice,#hud.urgent #notice{display:none}
 #hud.urgent #tint{box-shadow:inset 0 0 10vh #95201091}
 #party{max-width:36ch;overflow-wrap:anywhere}
-@media(max-width:720px){#hud.concealed #hint{bottom:23%;font-size:13px}#danger:not(:empty){font-size:12px}#party{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}}
+@media(max-width:720px){#hud.concealed #hint{bottom:23%;font-size:13px}#danger:not(:empty),#calls:not(:empty){font-size:12px}#party{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}}
 #notice{top:24%;font-size:18px}
 #keyline{bottom:3.5%;font-size:13px;color:#d8e8ee}
 #transit{background:#081421 url(lift.webp) center/cover;image-rendering:pixelated}
@@ -112,6 +118,8 @@ small{font-size:14px;color:var(--cyan)}
  #pad div{width:45px;height:45px;background:#ecf8fe80;border-radius:50%}
  #use{width:70px;height:70px;right:6vw;bottom:6vh}
  #flash{width:48px;height:48px;right:calc(6vw + 70px);bottom:calc(6vh + 62px)}
+ #pings{left:auto;bottom:auto;right:3vw;top:calc(4vh + 52px);flex-direction:column;align-items:flex-end;gap:6px}
+ #pings button{min-height:32px;padding:3px 9px;font-size:12px}
  #keyline{display:none}#hint{bottom:31%;font-size:14px}#job{font-size:13px;max-width:73%;padding:9px 13px}#loc{font-size:15px}#notice{top:28%;font-size:15px}
 }
 @media(max-aspect-ratio:11/10){

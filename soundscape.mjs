@@ -5,9 +5,11 @@ export function soundscape(ctx,master){
  const samples=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate)
  const data=samples.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+ const muffle=ctx.createBiquadFilter()
+ muffle.type='lowpass';muffle.frequency.value=16000;muffle.connect(master)
  const weather=ctx.createGain(),filter=ctx.createBiquadFilter(),noise=ctx.createBufferSource()
  noise.buffer=samples;noise.loop=true;filter.type='lowpass';filter.frequency.value=3000
- weather.gain.value=0;noise.connect(filter).connect(weather).connect(master);noise.start()
+ weather.gain.value=0;noise.connect(filter).connect(weather).connect(muffle);noise.start()
  function play(freq,len,gain,pan=0,delay=0,end=freq,kind='sine'){
   const t=ctx.currentTime+delay,amp=ctx.createGain(),st=ctx.createStereoPanner()
   st.pan.value=Math.max(-1,Math.min(1,pan))
@@ -21,15 +23,17 @@ export function soundscape(ctx,master){
    src.connect(amp)
   }
   amp.gain.setValueAtTime(.0001,t);amp.gain.exponentialRampToValueAtTime(gain,t+Math.min(len*.21,.09));amp.gain.exponentialRampToValueAtTime(.0001,t+len)
-  amp.connect(st).connect(master);src.start(t);src.stop(t+len)
+  amp.connect(st).connect(muffle);src.start(t);src.stop(t+len)
  }
- let beat=-1,loop=-1,vol=0,doors='',count=0,keysAt=0
- function stop(){weather.gain.setTargetAtTime(0,ctx.currentTime,.16);vol=0;beat=loop=-1;doors='';count=0}
+ let beat=-1,loop=-1,vol=0,cut=16000,doors='',count=0,keysAt=0
+ function stop(){weather.gain.setTargetAtTime(0,ctx.currentTime,.16);muffle.frequency.setTargetAtTime(16000,ctx.currentTime,.12);vol=0;cut=16000;beat=loop=-1;doors='';count=0}
  function step(g,p,paused){
   if(!g||g.phase==='pay'){if(vol)stop();return}
   const floor=g.phase==='floor',time=g.time
   const volume=paused?.008:p.hide!=null?.027:floor?.064+.011*Math.min(5,Math.abs(p.x)):.031
   if(Math.abs(volume-vol)>.003){vol=volume;weather.gain.setTargetAtTime(vol,ctx.currentTime,.28)}
+  const targetCut=p.hide===3?620:p.hide!=null?980:16000
+  if(targetCut!==cut){cut=targetCut;muffle.frequency.setTargetAtTime(cut,ctx.currentTime,.14)}
   if(!floor||paused){doors='';count=g.found.length;return}
   const h=g.ghost,dg=dist(p,h)
   if(time<keysAt-1.5)keysAt=0

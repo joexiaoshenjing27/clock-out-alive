@@ -4,7 +4,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "node --test night.test.mjs"
+    "test": "node --test night.test.mjs multiplayer.test.mjs"
   },
   "dependencies": {
     "@fontsource/black-ops-one": "^6.0.0",

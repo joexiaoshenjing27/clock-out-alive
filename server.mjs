@@ -43,7 +43,7 @@ function input(c,m){
    p.yaw=m.yaw;if(free)p.lit=!!m.lit;c.move=now
    if(!inLift(p,g.phase==='floor'))p.ready=false
   }
-  if(m.act&&m.serial===p.serial&&now-c.act>200){action(g,p,m.act===true?null:m.act);c.act=now}
+  if(m.act&&(m.act?.ping!=null||m.serial===p.serial)&&now-c.act>200){action(g,p,m.act===true?null:m.act);c.act=now}
  }
 }
 const server=createServer(async(req,res)=>{
@@ -90,4 +90,4 @@ setInterval(()=>{
   tick(r.g,.08);sync(r)
  }
 },80)
-server.listen(8765,'0.0.0.0')
+server.listen(Number(process.env.PORT)||8765,'0.0.0.0')

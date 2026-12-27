@@ -36,8 +36,16 @@ export const inLift=(p,floor)=>Math.abs(p.x)<2.1&&(floor?p.z>8.35:p.z< -2.85)
 export const nearItem=(p,g)=>g.tasks.find(i=>!g.found.includes(i)&&insideRoom(p,i)&&dist(p,target(i))<2.45)
 export const nearDoor=(p,g)=>g.phase==='floor'?rooms.find(i=>Math.abs(p.x-side(i)*gap)<1.45&&Math.abs(p.z-roomZ(i))<1.38):undefined
 export const occupied=(g,i)=>[...g.players,g.ghost].some(p=>Math.abs(p.x-side(i)*gap)<.5&&Math.abs(p.z-roomZ(i))<1.55)
-const fresh=()=>({hide:null,held:0,immune:0,rescue:null,help:0,run:false,stepAt:0,serial:0})
-export function game(code=''){return {code,phase:'lobby',round:0,time:0,players:[],tasks:[],found:[],doors:[],eventTime:-30,ghost:guard(),pay:0}}
+export const pings=['它在我这','快走']
+export function titleFor(p){
+ if(p.rescues>0)return '临时保安'
+ if(p.hides>0)return '柜中常客'
+ if(p.stuns>0)return '强光卫士'
+ if(p.count>=2)return '金牌摄影'
+ return ''
+}
+const fresh=()=>({hide:null,held:0,immune:0,rescue:null,help:0,run:false,stepAt:0,serial:0,pingAt:-10,rescues:0,hides:0,stuns:0,hidMark:false})
+export function game(code=''){return {code,phase:'lobby',round:0,time:0,players:[],tasks:[],found:[],doors:[],pings:[],eventTime:-30,ghost:guard(),pay:0}}
 export function join(g,id,name){
  const slot=seats.findIndex((_,k)=>!g.players.some(p=>p.slot===k))
  g.players.push({id,name:name.trim().slice(0,12)||'调查员 0'+(slot+1),slot,x:seats[slot],z:3.25,yaw:0,lit:true,ready:false,count:0,...fresh()})
@@ -45,7 +53,7 @@ export function join(g,id,name){
 export function next(g){
  if(!g.players.length||g.phase==='pay'||!g.players.every(p=>p.ready))return
  if(g.phase==='lobby'){
-  g.phase='floor';g.round++;g.time=0;g.found=[];g.tasks=[];g.ghost=guard();g.pay=0
+  g.phase='floor';g.round++;g.time=0;g.found=[];g.tasks=[];g.pings=[];g.ghost=guard();g.pay=0
   g.doors=[true,true,false,false,false,false];g.eventTime=-30
   for(let k=0;k<3;k++)g.tasks.push(k*2+Math.floor(Math.random()*2))
   for(const p of g.players)Object.assign(p,{x:seats[p.slot],z:9.4,ready:false,yaw:0,count:0,...fresh()})
@@ -53,9 +61,18 @@ export function next(g){
 }
 export function action(g,p,intent){
  if(g.phase==='pay'){
-  g.phase='lobby';g.tasks=[];g.found=[];g.time=0;g.doors=[]
+  g.phase='lobby';g.tasks=[];g.found=[];g.time=0;g.doors=[];g.pings=[]
   g.ghost=guard()
   for(const q of g.players)Object.assign(q,{ready:false,x:seats[q.slot],z:3.25,yaw:0,count:0,...fresh()})
+  return
+ }
+ if(g.phase==='floor'&&intent?.ping!=null){
+  const idx=Number(intent.ping)
+  if(Number.isInteger(idx)&&idx>=0&&idx<pings.length&&g.time-p.pingAt>=5){
+   p.pingAt=g.time
+   g.pings.push({id:p.id,name:p.name,text:pings[idx],at:g.time})
+   if(g.pings.length>4)g.pings.shift()
+  }
   return
  }
  if(g.phase==='floor'&&interact(g,p,intent))return
@@ -74,5 +91,8 @@ export function action(g,p,intent){
 }
 export function tick(g,dt){
  if(g.phase!=='floor')return
- while(dt>0){const step=Math.min(.08,dt);g.time+=step;nightStep(g,step);dt-=step}
+ while(dt>0){
+  const step=Math.min(.08,dt);g.time+=step;nightStep(g,step);dt-=step
+  if(g.pings?.length)g.pings=g.pings.filter(m=>g.time-m.at<4)
+ }
 }

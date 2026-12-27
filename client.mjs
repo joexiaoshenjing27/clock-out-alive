@@ -1,6 +1,6 @@
 import {decorate,icon} from './pixels.mjs'
 import {world} from './world.mjs'
-import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers} from './rules.mjs'
+import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers,titleFor} from './rules.mjs'
 import {soundscape} from './soundscape.mjs'
 import {shelters,nearHide,rescueTarget,exitSpot} from './night.mjs'
 const $=id=>document.getElementById(id),show=(id,v=true)=>$(id).hidden=!v
@@ -9,7 +9,7 @@ const canvas=$('view'),keys=new Set(),touch=matchMedia('(pointer:coarse)').match
 let g,me,draw,solo=false,conn=null,phase='',nickname='',yaw=0,pitch=0,joy=[0,0],drag=null
 let muted=false,vol=.5,sense=1,brightness=1.06,audio,master,beat=0,melody=0,steps=0,transit=0,alertUntil=0
 let now=0,last=performance.now(),activeModal='',raf
-let ambient,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,photos=[],photoUntil=0
+let ambient,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,photos=[],photoUntil=0,lastPing=-1
 function tone(hz,len,amp=.12,type='sine',offset=0,to=hz){
  if(!audio||muted)return
  const o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime+offset
@@ -52,7 +52,7 @@ function close(){
 $('close').onclick=close
 $('overlay').onclick=e=>{if(e.target===$('overlay'))close()}
 function guide(){
- modal('how','操作指南','<p>在电梯黄线内集合。每对房间里有一件异常，找金光拍齐三张，再回电梯。快门、铁闸和跑步声会引来查夜人。</p><div>'+[['移动 / 奔跑','W A S D / Shift'],['转动视角','鼠标拖动 / 方向键'],['交互 / 躲藏 / 救人','E'],['手电筒','F'],['游戏菜单','Esc']].map(([k,v])=>'<div class="row">'+k+'<span>'+v+'</span></div>').join('')+'</div><p>先关闸或绕开视线，再面向蓝白工牌躲藏。被目击时赶快离开！用手电照住它可让它停步。被抓后 6 秒自救，队友可提前救你。</p><p>手机左侧摇杆推到底奔跑，滑动右侧转向，点右下按钮交互。</p><button class="primary" id="ok">知道了</button>')
+ modal('how','操作指南','<p>在电梯黄线内集合。每对房间里有一件异常，找金光拍齐三张，再回电梯。快门、铁闸和跑步声会引来查夜人。</p><div>'+[['移动 / 奔跑','W A S D / Shift'],['转动视角','鼠标拖动 / 方向键'],['交互 / 躲藏 / 救人','E'],['手电筒','F'],['联机快捷消息','1 / 2（无声）'],['游戏菜单','Esc']].map(([k,v])=>'<div class="row">'+k+'<span>'+v+'</span></div>').join('')+'</div><p>先关闸或绕开视线，再面向蓝白工牌躲藏。被目击时赶快离开！用手电照住它可让它停步。被抓后 6 秒自救，队友可提前救你。</p><p>手机左侧摇杆推到底奔跑，滑动右侧转向，点右下按钮交互。</p><button class="primary" id="ok">知道了</button>')
  $('ok').onclick=()=>g?pause():close()
 }
 $('how').onclick=guide
@@ -109,7 +109,7 @@ function evidence(i){
  $('snapshot').replaceChildren(paper);photoUntil=now+3.15;show('snapshot')
 }
 function switchPhase(){
- show('snapshot',false);photoUntil=0
+ show('snapshot',false);photoUntil=0;lastPing=-1
  phase=g.phase;clear();yaw=pitch=0;close();show('tools',false);show('home',false)
  show('hud',phase!=='pay');show('view',phase!=='pay');show('end',phase==='pay')
  if(phase==='floor'){
@@ -124,8 +124,11 @@ function switchPhase(){
    $('report').innerHTML='<p>用时 '+Math.floor(s/60)+' 分 '+s%60+' 秒　·　异常 3 / 3</p><div class="row">调查费<span>￥300</span></div><div class="row">取证奖励<span>￥180</span></div><div class="row">撤离奖金<span>￥'+(g.pay-480)+'</span></div><div class="row">全队收入<b>￥'+g.pay+'</b></div>'
    const album=document.createElement('div');album.className='album';album.append(...photos);$('report').firstElementChild.after(album)
    for(const p of g.players){
-    const row=document.createElement('div');row.className='row';row.textContent=p.name
-    const n=document.createElement('span');n.textContent=p.count?'调查 '+p.count+' 件':'气氛担当';row.append(n);$('report').append(row)
+    const row=document.createElement('div');row.className='row'
+    const who=document.createElement('div');who.textContent=p.name
+    const tag=titleFor(p)
+    if(tag){const em=document.createElement('em');em.className='badge';em.textContent=tag;who.append(em)}
+    const n=document.createElement('span');n.textContent=p.count?'调查 '+p.count+' 件':'气氛担当';row.append(who,n);$('report').append(row)
    }
   }else notice(touch?'左侧移动，滑动右侧转向':'走到前方电梯的黄线内，按 E 集合',3.2)
  }
@@ -136,6 +139,8 @@ function changes(found,held){
   for(const i of g.found.slice(found))evidence(i)
   notice(whispers[g.found.at(-1)],3.65)
  }
+ const latest=g.pings?.at(-1)
+ if(latest&&latest.at>lastPing){lastPing=latest.at;if(latest.id!==me.id)tone(880,.08,.06,'sine',0,660)}
  if(!held&&me.held>0){clear();tone(240,.46,.14,'triangle',0,85)}
  if(held&&!me.held)notice('已脱困 · 8 秒保护',2)
 }
@@ -215,6 +220,14 @@ function act(){
 }
 $('again').onclick=act;$('quit').onclick=quit
 function flash(){if(me&&me.hide==null&&!me.held&&!activeModal){me.lit=!me.lit;tone(180,.07,.14,'square',0,90)}}
+function sendPing(idx){
+ if(!running()||phase!=='floor'||solo||g.time-(me.pingAt??-10)<5)return
+ const intent={ping:idx}
+ tone(740,.06,.06,'triangle',0,920)
+ if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(intent)))
+ else if(conn)conn.act=intent
+}
+for(const b of $('pings').querySelectorAll('button'))b.onclick=()=>sendPing(Number(b.dataset.ping))
 $('flash').onclick=flash;$('use').onclick=act
 function running(){return g&&!activeModal&&phase!=='pay'&&now>=transit}
 window.addEventListener('keydown',e=>{
@@ -222,7 +235,12 @@ window.addEventListener('keydown',e=>{
  if(!running()||e.altKey||e.ctrlKey||e.metaKey)return
  if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()
  keys.add(e.code)
- if(!e.repeat){if(e.code==='KeyE')act();if(e.code==='KeyF')flash()}
+ if(!e.repeat){
+  if(e.code==='KeyE')act()
+  if(e.code==='KeyF')flash()
+  if(e.code==='Digit1')sendPing(0)
+  if(e.code==='Digit2')sendPing(1)
+ }
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('blur',clear)
@@ -277,6 +295,11 @@ function hud(){
  const urgent=!!me.held||marked||(seen&&h.mode==='chase')
  $('hud').classList.toggle('concealed',hidden);$('hud').classList.toggle('urgent',urgent)
  $('danger').classList.toggle('hot',urgent);show('stamp',!!me.held);show('slit',hidden)
+ show('pings',floor&&!solo)
+ if(floor&&!solo){
+  const wait=Math.ceil(5-(g.time-(me.pingAt??-10)))
+  for(const b of $('pings').querySelectorAll('button'))b.disabled=wait>0
+ }
  if(hidden&&$('slit').dataset.kind!==String(me.hide))$('slit').dataset.kind=me.hide
  if(me.held)hint='等待自救，或让队友靠近救援'
  else if(hidden){hint=exitSpot(g,me)?'已躲藏 · '+shelters[me.hide]+'　'+k+' 离开':'出口被挡，稍等片刻';button='离开'}
@@ -289,9 +312,11 @@ function hud(){
  else if(floor&&done)hint='电梯在 701 和 702 室之间的走廊尽头'
  else if(floor&&Math.abs(me.x)>3)hint=rem.some(n=>insideRoom(me,n))?'附近有异常反应':'本房间已无异常'
  else if(!floor)hint='前往电梯　·　'+Math.ceil(dist(me,{x:0,z:-4}))+' m'
+ const calls=floor&&!solo&&g.pings?.length?g.pings.map(m=>m.name+'：'+m.text).join(' · '):''
+ const keyline='WASD 移动　 拖动鼠标转向　 Shift 奔跑　 F 手电筒　 E 交互'+(floor&&!solo?'　 1/2 快捷消息':'')+'　 Esc 菜单'
  const data={loc:(floor?(room!=null?'70'+(room+1)+' · '+names[room]:'平安大厦 · 7F'):'调查社 · 1F')+(solo?'':'　房间 '+g.code),
  goal:floor?(done?'返回电梯　'+ready+'/'+g.players.length+' 已集合':'拍照取证　'+g.found.length+' / 3　·　'+rem.map(j=>['前段','中段','尽头'][j>>1]).join(' ')):'电梯集合　'+ready+' / '+g.players.length,
- party:solo?'单人试玩':g.players.map(p=>(p.ready?'✓ ':'')+p.name+(p.held?'［求救］':p.hide!=null?'［藏］':'')).join(' · '),hint,danger,use:button}
+ party:solo?'单人试玩':g.players.map(p=>(p.ready?'✓ ':'')+p.name+(p.held?'［求救］':p.hide!=null?'［藏］':'')).join(' · '),hint,danger,calls,keyline,use:button}
  for(const [id,s] of Object.entries(data))if($(id).textContent!==s)$(id).textContent=s
  if(now>alertUntil)$('notice').textContent=''
  if(photoUntil&&now>photoUntil){show('snapshot',false);photoUntil=0}

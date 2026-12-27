@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {game,join,next,tick,action,side,roomZ,rooms,walk} from './rules.mjs'
+import {game,join,next,tick,action,side,roomZ,rooms,walk,pings,titleFor} from './rules.mjs'
 import {noise,clearSight,spot,nearHide} from './night.mjs'
 
 function start(n=1){
@@ -77,4 +77,38 @@ test('rescue interruption, recovery, no lost photos; replay clears all timers',(
  assert.equal(p.held,0);assert.ok(p.immune>7);assert.equal(g.found.length,3)
  p.z=q.z=9;action(g,p);action(g,q);assert.equal(g.pay,520)
  action(g,p);assert.equal(p.immune,0);assert.equal(g.phase,'lobby');assert.equal(g.found.length,0)
+})
+test('quick pings broadcast silently, work while hidden/caught, enforce 5s cooldown and expire',()=>{
+ const [g,h,p,q]=start(2)
+ Object.assign(h,{mode:'patrol',x:0,z:0,yaw:0})
+ Object.assign(p,{x:0,z:2,held:5})
+ action(g,p,{ping:0})
+ assert.equal(g.pings.length,1);assert.equal(g.pings[0].text,pings[0])
+ assert.equal(h.mode,'patrol')
+ action(g,p,{ping:1})
+ assert.equal(g.pings.length,1)
+ stand(q,0);g.doors[0]=true;action(g,q,{hide:0})
+ action(g,q,{ping:1})
+ assert.equal(g.pings.length,2);assert.equal(g.pings[1].text,pings[1])
+ tick(g,4.1);assert.equal(g.pings.length,0)
+ tick(g,1);action(g,p,{ping:1})
+ assert.equal(g.pings.length,1);assert.equal(g.pings[0].text,pings[1])
+})
+test('settlement titles track rescues, effective hides and stuns without changing payout',()=>{
+ const [g,h,p,q,r]=start(3)
+ g.doors[0]=true;stand(p,0);Object.assign(h,{mode:'patrol',x:0,z:roomZ(0),yaw:Math.PI})
+ action(g,p,{hide:0});tick(g,.5)
+ assert.equal(p.hides,1);assert.equal(titleFor(p),'柜中常客')
+ Object.assign(q,{x:0,z:0,held:6});Object.assign(r,{x:1,z:0})
+ action(g,r,{rescue:q.id});tick(g,1.6)
+ assert.equal(r.rescues,1);assert.equal(titleFor(r),'临时保安')
+ Object.assign(h,{x:0,z:-3,yaw:0,cool:0,stun:0,mode:'patrol'})
+ Object.assign(q,{x:0,z:0,lit:true,yaw:0,held:0,immune:0})
+ tick(g,.67);assert.equal(q.stuns,1);assert.equal(titleFor(q),'强光卫士')
+ g.found=g.tasks.slice()
+ p.hide=null;p.z=q.z=r.z=9;p.x=0;q.x=.6;r.x=-.6
+ action(g,p);action(g,q);action(g,r)
+ assert.equal(g.pay,540)
+ action(g,p)
+ assert.equal(g.phase,'lobby');assert.equal(p.hides,0);assert.equal(r.rescues,0);assert.equal(q.stuns,0);assert.equal(g.pings.length,0)
 })
