@@ -5,3 +5,5 @@ Multiplayer, retro, gentle horror. Plan before implementation. See 活着下班�
 Implemented 1–4 player rooms, office, six rooms, three investigations, shy ghost, settlement, replay, and local solo. WebSocket snapshots with HTTP fallback. Testing pending.
 
 Playwright: independent desktop and touch clients entered a shared code; keyboard traversal recorded three items, both received 520 and returned to lobby. Fixed inverted arrival notice, portrait framing and oversized torch. Added proximity audio and soft shadows.
+
+Final QA: checked 375 × 812 portrait and 1280 × 720 desktop, pause, guide, settings, invalid room, flashlight, four connections plus refusal of fifth and slot reuse. Ran 20 randomized solo collision and scoring loops. Verified the private hosted proxy rewrote the port and two browser tabs joined the same room. Public cross-network testing and permanent Worker hosting are pending authorization. Build: npm ci && bash build.sh && node server.mjs (port 8765).
