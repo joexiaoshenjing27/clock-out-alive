@@ -5,6 +5,9 @@ export const side=i=>i%2?1:-1
 export const target=i=>({x:side(i)*6.65,z:roomZ(i)})
 export const rooms=Array.from({length:6},(_,i)=>i)
 export const gap=2.65
+export function insideRoom(p,i){
+ return p.x*side(i)>gap && Math.abs(p.z-roomZ(i))<3.5
+}
 export const office=[[-4,-2.7,3.5,1.1],[4.75,1.7,1.3,3.9],[3.25,1.65,1,2.2],[-6,2,1.3,3],[5.75,-3.9,1.5,1.3]]
 export const flat=[]
 for(const i of rooms){
@@ -24,7 +27,7 @@ export function walk(p,dx,dz,floor){
  }
 }
 export const inLift=(p,floor)=>Math.abs(p.x)<2.1&&(floor?p.z>8.35:p.z< -2.85)
-export const nearItem=(p,g)=>g.tasks.find(i=>!g.found.includes(i)&&dist(p,target(i))<2.45)
+export const nearItem=(p,g)=>g.tasks.find(i=>!g.found.includes(i)&&insideRoom(p,i)&&dist(p,target(i))<2.45)
 export function game(code=''){return {code,phase:'lobby',round:0,time:0,players:[],tasks:[],found:[],ghost:{x:0,z:0,hidden:0},pay:0}}
 export function join(g,id,name){
  const slot=seats.findIndex((_,k)=>!g.players.some(p=>p.slot===k))

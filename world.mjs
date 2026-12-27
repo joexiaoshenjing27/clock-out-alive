@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {flat,office,side,roomZ,rooms,target,dist} from './rules.mjs'
+import {flat,office,side,roomZ,rooms,target,dist,clamp} from './rules.mjs'
 const colors=[0xffbc28,0xe84e3d,0x56bcb4,0xb58bdd]
 const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry(),mats=new Map(),textures=new Map()
 function mat(c){
@@ -233,25 +233,50 @@ export function world(canvas){
   return a
  })
  const glow=bulb(floor,0,0,0,0xffa629,2,3.6)
+ const fixedLights=[]
+ floor.traverse(o=>{if(o.isPointLight&&o!==glow&&o!==aura)fixedLights.push(o)})
+ const hallLight=bulb(floor,0,2.95,0,0xc4eaff,7,7)
+ hallLight.visible=false
  const peers=new Map()
+ let quality=1,lastFrame=0,sampleMs=0,frames=0,headroom=0,previousBrightness
  function resize(){
   cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?83:70;cam.updateProjectionMatrix()
-  const r=Math.min(1,960/innerWidth,680/innerHeight)
+  const r=Math.min(1,960/innerWidth,680/innerHeight)*quality
   renderer.setSize(Math.round(innerWidth*r),Math.round(innerHeight*r),false);held.position.x=Math.min(.247,.235*cam.aspect)
+ }
+ // Sample only consecutive frames, excluding tab switches, shader warmup and pauses.
+ function adapt(){
+  const stamp=performance.now(),dt=stamp-lastFrame
+  lastFrame=stamp
+  if(document.hidden||dt>400||dt<=0){sampleMs=frames=headroom=0;return}
+  frames++;sampleMs+=dt
+  if(sampleMs<1250)return
+  const fps=frames*1000/sampleMs
+  frames=sampleMs=0
+  headroom=fps>54?headroom+1:0
+  const minimum=Math.max(.42,Math.min(1,180/Math.min(innerWidth,innerHeight)))
+  const next=fps<28?Math.max(minimum,quality*(fps<19?.64:.8)):headroom>=4?Math.min(1,quality+.1):quality
+  if(next!==quality){quality=next;headroom=0;resize()}
  }
  resize();window.addEventListener('resize',resize)
  function draw(g,me,pitch,t,moving,brightness){
+  adapt()
   const scene=g.phase==='floor'?floor:lobby
   if(cam.parent!==scene)scene.add(cam)
   cam.position.set(me.x,1.54+(moving?.035*Math.sin(t*11):0),me.z)
   cam.rotation.set(pitch,me.yaw,0,'YXZ');light.visible=me.lit;held.position.y=(cam.aspect<.8?-.253:-.214)+.004*Math.sin(t*3)
   h.visible=g.ghost.hidden<=0;h.position.set(g.ghost.x,1.32+Math.sin(t*3)*.16,g.ghost.z);h.rotation.y=Math.atan2(me.x-h.position.x,me.z-h.position.z)
-  aura.position.copy(h.position);aura.visible=h.visible
-  floor.children[0].intensity=.69-(h.visible&&dist(g.ghost,me)<5?.22*(1+Math.sin(4*t)):0)
+  // Keep the flashlight and the nearest pool of ceiling light on slow renderers.
+  const economy=quality<.8
+  for(const l of fixedLights)l.visible=!economy
+  hallLight.visible=economy
+  hallLight.position.z=clamp(me.z,-7,9)
+  aura.position.copy(h.position);aura.visible=!economy&&h.visible
+  floor.children[0].intensity=(economy?.85:.69)-(h.visible&&dist(g.ghost,me)<5?.22*(1+Math.sin(4*t)):0)
   let closest=9;glow.visible=false
   for(const i of rooms){
    const a=things[i];a.visible=g.tasks.includes(i)&&!g.found.includes(i)
-   if(a.visible){a.position.y=1.47+.095*Math.sin(t*2+i);a.rotation.y=t*.65+i;const d=dist(a.position,me);if(d<closest){closest=d;glow.visible=true;glow.position.copy(a.position);glow.position.y+=.4}}
+   if(a.visible){a.position.y=1.47+.095*Math.sin(t*2+i);a.rotation.y=t*.65+i;const d=dist(a.position,me);if(d<closest){closest=d;glow.visible=!economy;glow.position.copy(a.position);glow.position.y+=.4}}
   }
   for(const [k,r] of peers)if(!g.players.some(p=>p.id===k)||r.a.parent!==scene){r.a.removeFromParent();r.label.material.map.dispose();r.label.material.dispose();peers.delete(k)}
   for(const p of g.players)if(p.id!==me.id){
@@ -262,7 +287,10 @@ export function world(canvas){
    torch.visible=p.lit;a.visible=dist(p,me)>.53
    feet.forEach((f,i)=>f.rotation.x=v?Math.sin(t*10+i*Math.PI)*.5:0)
   }
-  canvas.style.filter='brightness('+brightness+')'
+  if(previousBrightness!==brightness){
+   canvas.style.filter=brightness===1?'none':'brightness('+brightness+')'
+   previousBrightness=brightness
+  }
   renderer.render(scene,cam)
  }
  return draw

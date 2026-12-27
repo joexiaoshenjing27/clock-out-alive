@@ -1,6 +1,6 @@
 import {decorate,icon} from './pixels.mjs'
 import {world} from './world.mjs'
-import {action,game,join,walk,tick,inLift,nearItem,objects,clamp,dist,target} from './rules.mjs'
+import {action,game,join,walk,tick,inLift,insideRoom,nearItem,objects,clamp,dist,target} from './rules.mjs'
 const $=id=>document.getElementById(id),show=(id,v=true)=>$(id).hidden=!v
 decorate()
 const canvas=$('view'),keys=new Set(),touch=matchMedia('(pointer:coarse)').matches
@@ -28,7 +28,15 @@ function music(){
  beat=now+(g?.94:.64)
 }
 document.addEventListener('click',e=>{if(e.target.closest('button')){sound();tone(420,.12,.09,'triangle',0,660)}},true)
-$('mute').onclick=()=>{muted=!muted;sound();$('mute').innerHTML=icon(muted?'silent':'audio');$('mute').ariaLabel=muted?'开启声音':'静音'}
+function setVolume(value){
+ muted=value===0
+ if(!muted)vol=value
+ sound()
+ $('mute').innerHTML=icon(muted?'silent':'audio')
+ $('mute').ariaLabel=muted?'开启声音':'静音'
+ if(!muted)tone(325,.2)
+}
+$('mute').onclick=()=>setVolume(muted?vol:0)
 function clear(){keys.clear();joy=[0,0];drag=null;$('pad').firstElementChild.style.transform=''}
 function modal(mode,title,body){
  clear();activeModal=mode;show('overlay');$('heading').textContent=title;$('content').innerHTML=body
@@ -47,7 +55,7 @@ function guide(){
 $('how').onclick=guide
 function options(){
  modal('options','游戏设置',[['vol','音量',0,100,muted?0:vol*100],['sense','转向灵敏度',35,200,sense*100],['bright','画面亮度',70,155,brightness*100]].map(([k,n,min,max,v])=>'<label>'+n+'<input id="'+k+'" type="range" min="'+min+'" max="'+max+'" value="'+v+'"></label>').join('')+'<button class="primary" id="done">完成</button>')
- $('vol').oninput=e=>{vol=e.target.value/100;muted=!vol;sound();$('mute').innerHTML=icon(muted?'silent':'audio');tone(325,.2)}
+ $('vol').oninput=e=>setVolume(e.target.value/100)
  $('sense').oninput=e=>sense=e.target.value/100
  $('bright').oninput=e=>{brightness=e.target.value/100;$('home').style.filter='brightness('+brightness+')';canvas.style.filter='brightness('+brightness+')'}
  $('done').onclick=()=>g?pause():close()
@@ -225,7 +233,7 @@ function hud(){
  if(i!=null)hint=k+'　调查「'+objects[i]+'」'
  else if(lift&&(!floor||done))hint=me.ready?'已集合 '+ready+'/'+g.players.length+'　·　'+k+' 取消':k+'　集合'+(floor?'撤离':'出发')
  else if(floor&&done)hint='电梯在 701 和 702 室之间的走廊尽头'
- else if(floor&&Math.abs(me.x)>3)hint=rem.some(n=>dist(me,target(n))<5.9)?'附近有异常反应':'本房间已无异常'
+ else if(floor&&Math.abs(me.x)>3)hint=rem.some(n=>insideRoom(me,n))?'附近有异常反应':'本房间已无异常'
  else if(!floor)hint='前往电梯　·　'+Math.ceil(dist(me,{x:0,z:-4}))+' m'
  const data={loc:(floor?'平安大厦 · 7F':'调查社 · 1F')+(solo?'':'　房间 '+g.code),
  goal:floor?(done?'返回电梯　'+ready+'/'+g.players.length+' 已集合':'调查异常　'+g.found.length+' / 3　·　'+rem.map(j=>'70'+(j+1)).join('  ')):'电梯集合　'+ready+' / '+g.players.length,
@@ -258,7 +266,7 @@ function update(dt){
    if(dist(me,g.ghost)<6&&!g.ghost.hidden){
     tone(240,.58,.09,'sine',0,395);tone(380,.64,.06,'sine',.28,218)
     nextWhisper=now+3
-   }else if(g.tasks.some(i=>!g.found.includes(i)&&dist(me,target(i))<4)){
+   }else if(g.tasks.some(i=>!g.found.includes(i)&&insideRoom(me,i)&&dist(me,target(i))<4)){
     tone(765,.37,.05);tone(830,.58,.04,'sine',.22)
     nextWhisper=now+2
    }
