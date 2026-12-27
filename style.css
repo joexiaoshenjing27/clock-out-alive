@@ -34,6 +34,23 @@ footer{bottom:3.8vh;left:3.4vw;justify-content:space-between;color:#becbd1;lette
 footer span{display:flex;align-items:center;gap:10px}
 footer svg{height:1.45em}
 .version{font:normal 1.1em Shift;letter-spacing:.08em}
+.version b{font:700 .95em "Microsoft YaHei",sans-serif;color:var(--yellow);border-right:1px solid #819198;padding-right:12px;letter-spacing:.15em}
+.cover:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 10% 28% at 58% 40%,#fd311924,transparent);animation:humming 6s linear infinite}
+@keyframes humming{0%,72%,81%,100%{opacity:.88}78%{opacity:.06}}
+#transit small{display:block;margin-top:8px;text-align:center;letter-spacing:.12em;color:var(--yellow)}
+#snapshot{position:absolute;right:5vw;top:22%;width:min(18vw,205px);transform:rotate(4deg);animation:print .45s ease-out}
+.film{margin:0;background:#ede4c6;padding:6px;box-shadow:0 6px 14px #0006;color:#342821;text-shadow:none;text-align:center;font-size:13px;letter-spacing:.04em;min-width:0}
+.film canvas{width:100%;display:block;image-rendering:pixelated;margin-bottom:4px}
+.album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.album .film:nth-child(odd){transform:rotate(-3deg)}
+#notice:empty{display:none}
+#notice:not(:empty){font-size:clamp(14px,1.23vw,18px);border-bottom:1px solid #c69a52;background:linear-gradient(90deg,transparent,#081321ea 12% 88%,transparent);padding:8px 36px}
+#end article{gap:10px}
+#end .row{padding:4px 0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--yellow)}
+@keyframes print{from{opacity:0;transform:translateY(-18px) rotate(10deg)}}
+@media(max-width:720px){#snapshot{right:6vw;top:37%;width:24vw}#snapshot .film{padding:4px;font-size:11px}.film{font-size:11px;padding:4px}#notice:not(:empty){padding:6px 12px;width:max-content;max-width:88%}.version b{display:none}}
+@media(prefers-reduced-motion:reduce){.cover:before,#snapshot{animation:none}}
 #overlay,#end,#transit{display:grid;place-items:center;background:#040b15bb;backdrop-filter:blur(5px);padding:16px}
 article{width:min(420px,100%);background:#101f2dfc;box-shadow:0 0 0 4px #07111d,0 12px 48px #010716cc,inset 0 4px #243748;border:2px solid #607583;padding:30px;max-height:92dvh;overflow:auto;touch-action:pan-y;position:relative}
 #close{position:absolute;right:17px;top:17px;font-size:16px;width:33px;height:33px;box-shadow:none;border:0;background:none}
@@ -41,7 +58,7 @@ h2{font-size:26px;letter-spacing:.14em;color:var(--yellow);margin:0 0 20px}
 #content,form,#end article{display:grid;gap:16px}
 label,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 form label{display:grid;gap:8px;grid-template-columns:100%;font-size:14px;letter-spacing:.08em}
-input:not([type=range]){width:100%;padding:11px;background:#071421;border:2px solid #435c6d;border-radius:0;font-size:17px;user-select:text;outline-color:var(--yellow)}
+input:not([type=range]):not([type=checkbox]){width:100%;padding:11px;background:#071421;border:2px solid #435c6d;border-radius:0;font-size:17px;user-select:text;outline-color:var(--yellow)}
 input[type=range]{accent-color:var(--yellow);width:52%}
 #pin{text-transform:uppercase;letter-spacing:.25em}
 p{margin:0;color:#cadadc;font-size:15px;line-height:1.75;font-weight:500}
@@ -66,6 +83,14 @@ small{font-size:14px;color:var(--cyan)}
 #transit span{font-size:24px;letter-spacing:.2em;background:#040d18e0;padding:14px 22px}
 #end{justify-items:start;padding-left:9vw;background:#081421 url(payday.webp) center/cover;image-rendering:pixelated}
 #end h2{margin:0}#report b{color:var(--yellow);font:26px Shift}
+@media(max-height:680px) and (orientation:landscape){
+ #end article{grid-template-columns:1.4fr 1fr;padding:16px 22px;gap:11px;max-height:calc(100dvh - 32px)}
+ #end article>small{display:none}
+ #end h2,#report{grid-column:1/-1}
+ #end .row{padding:2px 0;font-size:14px}
+ #end .album{margin:8px auto;max-width:310px}
+ #end button{font-size:14px;letter-spacing:.04em}
+}
 #touch{display:none}
 @media(pointer:coarse),(max-width:720px){
  #touch{display:block}#touch>*{pointer-events:auto;position:absolute;touch-action:none;border-radius:50%;border:2px solid #d6efff87;background:#0b182790}

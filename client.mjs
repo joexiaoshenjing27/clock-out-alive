@@ -1,12 +1,14 @@
 import {decorate,icon} from './pixels.mjs'
 import {world} from './world.mjs'
-import {action,game,join,walk,tick,inLift,insideRoom,nearItem,objects,clamp,dist,target} from './rules.mjs'
+import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers} from './rules.mjs'
+import {soundscape} from './soundscape.mjs'
 const $=id=>document.getElementById(id),show=(id,v=true)=>$(id).hidden=!v
 decorate()
 const canvas=$('view'),keys=new Set(),touch=matchMedia('(pointer:coarse)').matches
 let g,me,draw,solo=false,conn=null,phase='',nickname='',yaw=0,pitch=0,joy=[0,0],drag=null
 let muted=false,vol=.5,sense=1,brightness=1.06,audio,master,beat=0,melody=0,steps=0,transit=0,alertUntil=0
 let now=0,last=performance.now(),activeModal='',raf
+let ambient,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,photos=[],photoUntil=0
 function tone(hz,len,amp=.12,type='sine',offset=0,to=hz){
  if(!audio||muted)return
  const o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime+offset
@@ -15,7 +17,7 @@ function tone(hz,len,amp=.12,type='sine',offset=0,to=hz){
  o.connect(a).connect(master);o.start(t);o.stop(t+len+.05)
 }
 function sound(){
- if(!audio&&window.AudioContext){audio=new AudioContext();master=audio.createGain();master.connect(audio.destination)}
+ if(!audio&&window.AudioContext){audio=new AudioContext();master=audio.createGain();master.connect(audio.destination);ambient=soundscape(audio,master)}
  if(audio){audio.resume().catch(()=>{});master.gain.value=muted?0:vol}
 }
 function ding(){tone(665,.48,.16);tone(937,.83,.13,'sine',.16)}
@@ -49,12 +51,13 @@ function close(){
 $('close').onclick=close
 $('overlay').onclick=e=>{if(e.target===$('overlay'))close()}
 function guide(){
- modal('how','操作指南','<p>和队友到电梯黄线内按 E 集合。上七楼后，找出三件飘着金色光点的物品，靠近调查，再回电梯下班。</p><div>'+[['移动 / 奔跑','W A S D / Shift'],['转动视角','鼠标拖动 / 方向键'],['集合 / 调查','E'],['手电筒','F'],['游戏菜单','Esc']].map(([k,v])=>'<div class="row">'+k+'<span>'+v+'</span></div>').join('')+'</div><p>手机用左侧摇杆移动，滑动右侧转向。拿手电筒照走廊里的小鬼，它就会躲起来。被它碰到只会短暂减速。</p><button class="primary" id="ok">知道了</button>')
+ modal('how','操作指南','<p>在电梯黄线内集合。七楼每对门里只有一间出现异常。听声音、找金色光点，靠近拍照。拍齐三张后回电梯撤离。</p><div>'+[['移动 / 奔跑','W A S D / Shift'],['转动视角','鼠标拖动 / 方向键'],['集合 / 拉闸 / 拍照','E'],['手电筒','F'],['游戏菜单','Esc']].map(([k,v])=>'<div class="row">'+k+'<span>'+v+'</span></div>').join('')+'</div><p>手机用左侧摇杆移动，滑动右侧转向，点「交互」操作。手电筒能赶走小鬼。被碰到只会短暂减速。</p><button class="primary" id="ok">知道了</button>')
  $('ok').onclick=()=>g?pause():close()
 }
 $('how').onclick=guide
 function options(){
- modal('options','游戏设置',[['vol','音量',0,100,muted?0:vol*100],['sense','转向灵敏度',35,200,sense*100],['bright','画面亮度',70,155,brightness*100]].map(([k,n,min,max,v])=>'<label>'+n+'<input id="'+k+'" type="range" min="'+min+'" max="'+max+'" value="'+v+'"></label>').join('')+'<button class="primary" id="done">完成</button>')
+ modal('options','游戏设置',[['vol','音量',0,100,muted?0:vol*100],['sense','转向灵敏度',35,200,sense*100],['bright','画面亮度',70,155,brightness*100]].map(([k,n,min,max,v])=>'<label>'+n+'<input id="'+k+'" type="range" min="'+min+'" max="'+max+'" value="'+v+'"></label>').join('')+'<label>减少明暗变化与人影<input id="calm" type="checkbox"></label><button class="primary" id="done">完成</button>')
+ $('calm').checked=calm;$('calm').onchange=e=>{calm=e.target.checked}
  $('vol').oninput=e=>setVolume(e.target.value/100)
  $('sense').oninput=e=>sense=e.target.value/100
  $('bright').oninput=e=>{brightness=e.target.value/100;$('home').style.filter='brightness('+brightness+')';canvas.style.filter='brightness('+brightness+')'}
@@ -68,6 +71,7 @@ function pause(){
 }
 $('pause').onclick=pause
 function quit(){
+ ambient?.stop()
  disconnect();clear();g=me=null;phase='';transit=0;close()
  if(document.pointerLockElement)document.exitPointerLock()
  for(const id of ['end','view','hud','transit'])show(id,false)
@@ -97,11 +101,19 @@ $('single').onclick=()=>{
  solo=true;g=game();join(g,'solo',nickname);me=g.players[0];switchPhase()
 }
 function notice(s,seconds=2.6){$('notice').textContent=s;alertUntil=now+seconds}
+function evidence(i){
+ const pic=draw.photograph(i),paper=document.createElement('figure'),cap=document.createElement('figcaption')
+ paper.className='film';cap.textContent='70'+(i+1)+' · '+['来电','逆时','雪花','杂音','新芽','玩偶'][i]
+ paper.append(pic,cap);photos.push(paper)
+ $('snapshot').replaceChildren(paper);photoUntil=now+3.15;show('snapshot')
+}
 function switchPhase(){
+ show('snapshot',false);photoUntil=0
  phase=g.phase;clear();yaw=pitch=0;close();show('tools',false);show('home',false)
  show('hud',phase!=='pay');show('view',phase!=='pay');show('end',phase==='pay')
  if(phase==='floor'){
-  ding();transit=now+1.35;show('transit');notice('找出发着金光的异常物品，留意走廊里的小鬼',5.5)
+  photos=[];$('report').replaceChildren()
+  ding();transit=now+1.6;show('transit');notice('每对门里有一件异常。听声音，找金光。',6.2)
  }else{
   transit=0;show('transit',false)
   if(phase==='pay'){
@@ -109,6 +121,7 @@ function switchPhase(){
    if(document.pointerLockElement)document.exitPointerLock()
    const s=Math.floor(g.time)
    $('report').innerHTML='<p>用时 '+Math.floor(s/60)+' 分 '+s%60+' 秒　·　异常 3 / 3</p><div class="row">调查费<span>￥300</span></div><div class="row">取证奖励<span>￥180</span></div><div class="row">撤离奖金<span>￥'+(g.pay-480)+'</span></div><div class="row">全队收入<b>￥'+g.pay+'</b></div>'
+   const album=document.createElement('div');album.className='album';album.append(...photos);$('report').firstElementChild.after(album)
    for(const p of g.players){
     const row=document.createElement('div');row.className='row';row.textContent=p.name
     const n=document.createElement('span');n.textContent=p.count?'调查 '+p.count+' 件':'气氛担当';row.append(n);$('report').append(row)
@@ -118,7 +131,10 @@ function switchPhase(){
 }
 function changes(found,slow){
  if(g.phase!==phase){switchPhase();return}
- if(g.found.length>found){ding();notice(g.found.length===3?'调查完成！返回电梯集合':'已记录：'+objects[g.found.at(-1)])}
+ if(g.found.length>found){
+  for(const i of g.found.slice(found))evidence(i)
+  notice(whispers[g.found.at(-1)],3.65)
+ }
  if(!slow&&me.slow>0){tone(340,.45,.17,'sine',0,120);notice('小鬼抱住了你的腿！移动暂时减慢',2.2)}
 }
 const raw=window.roomBase
@@ -143,7 +159,11 @@ function receive(c,msg){
  const player=msg.g.players.find(p=>p.id===c.id)
  if(!player)return fail('你已离开房间')
  const found=g?.found.length||0,slow=me?.slow||0
- if(me&&phase===msg.g.phase&&dist(player,me)<2.4){player.x=me.x;player.z=me.z;player.lit=me.lit}
+ if(me&&phase===msg.g.phase&&dist(player,me)<2.4){
+  const smooth={...player};walk(smooth,me.x-player.x,me.z-player.z,phase==='floor',msg.g.doors)
+  if(dist(smooth,me)<.15){player.x=me.x;player.z=me.z}
+  player.lit=me.lit
+ }
  const count=g?.players.length
  g=msg.g;me=player;changes(found,slow)
  if(count&&count!==g.players.length&&phase!=='pay')notice(count<g.players.length?'有队友加入了':'有队友离开了',1.4)
@@ -179,13 +199,16 @@ function connect(hello){
 }
 function act(){
  if(!g||activeModal||transit>now)return
- if(phase!=='pay'&&nearItem(me,g)==null&&(!inLift(me,phase==='floor')||(phase==='floor'&&g.found.length<3))){
+ const door=nearDoor(me,g)
+ if(door!=null&&g.doors[door]&&occupied(g,door)){notice('门口有人，先离开铁闸再关门。',1.4);return}
+ const intent=door!=null?{index:door,open:!g.doors[door]}:true
+ if(phase!=='pay'&&door==null&&nearItem(me,g)==null&&(!inLift(me,phase==='floor')||(phase==='floor'&&g.found.length<3))){
   notice(phase==='lobby'?'先走到电梯前的黄线内':g.found.length===3?'回到走廊尽头的电梯前':'靠近悬浮着的金色光点再调查',1.5);return
  }
  tone(550,.15)
  if(solo){const f=g.found.length;action(g,me);changes(f,me.slow)}
- else if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(true)))
- else if(conn)conn.act=true
+ else if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(intent)))
+ else if(conn)conn.act=intent
 }
 $('again').onclick=act;$('quit').onclick=quit
 function flash(){if(me&&!activeModal){me.lit=!me.lit;tone(180,.07,.14,'square',0,90)}}
@@ -230,20 +253,24 @@ function hud(){
  const k=touch?'交互':'E'
  const rem=g.tasks.filter(i=>!g.found.includes(i))
  let hint=''
- if(i!=null)hint=k+'　调查「'+objects[i]+'」'
+ const door=nearDoor(me,g),room=floor?rooms.find(n=>insideRoom(me,n)):null
+ if(i!=null)hint=k+'　拍照取证 · '+objects[i]
+ else if(door!=null&&(!g.doors[door]||!occupied(g,door)))hint=k+(g.doors[door]?'　关上铁闸　':'　拉开铁闸　')+'70'+(door+1)
  else if(lift&&(!floor||done))hint=me.ready?'已集合 '+ready+'/'+g.players.length+'　·　'+k+' 取消':k+'　集合'+(floor?'撤离':'出发')
  else if(floor&&done)hint='电梯在 701 和 702 室之间的走廊尽头'
  else if(floor&&Math.abs(me.x)>3)hint=rem.some(n=>insideRoom(me,n))?'附近有异常反应':'本房间已无异常'
  else if(!floor)hint='前往电梯　·　'+Math.ceil(dist(me,{x:0,z:-4}))+' m'
- const data={loc:(floor?'平安大厦 · 7F':'调查社 · 1F')+(solo?'':'　房间 '+g.code),
- goal:floor?(done?'返回电梯　'+ready+'/'+g.players.length+' 已集合':'调查异常　'+g.found.length+' / 3　·　'+rem.map(j=>'70'+(j+1)).join('  ')):'电梯集合　'+ready+' / '+g.players.length,
+ const data={loc:(floor?(room!=null?'70'+(room+1)+' · '+names[room]:'平安大厦 · 7F'):'调查社 · 1F')+(solo?'':'　房间 '+g.code),
+ goal:floor?(done?'返回电梯　'+ready+'/'+g.players.length+' 已集合':'拍照取证　'+g.found.length+' / 3　·　'+rem.map(j=>['前段','中段','尽头'][j>>1]).join(' ')):'电梯集合　'+ready+' / '+g.players.length,
  party:solo?'单人试玩':g.players.map(p=>(p.ready?'✓ ':'')+p.name).join(' · '),hint}
  for(const [id,s] of Object.entries(data))if($(id).textContent!==s)$(id).textContent=s
  if(now>alertUntil)$('notice').textContent=''
+ if(photoUntil&&now>photoUntil){show('snapshot',false);photoUntil=0}
 }
 let nextWhisper=0
 function update(dt){
  now+=dt;music()
+ ambient?.step(g,me,activeModal||document.hidden)
  if(!g||phase==='pay')return
  if(transit&&now>=transit){transit=0;show('transit',false)}
  if(activeModal&&solo)return
@@ -257,7 +284,7 @@ function update(dt){
   const l=Math.hypot(x,z),run=key('ShiftLeft')||key('ShiftRight'),speed=(me.slow?1.35:run?5.3:3.25)*dt/Math.max(l,1)
   moving=l>.07
   if(moving){
-   walk(me,(x*Math.cos(yaw)+z*Math.sin(yaw))*speed,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed,phase==='floor')
+   walk(me,(x*Math.cos(yaw)+z*Math.sin(yaw))*speed,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed,phase==='floor',g.doors)
    if(!inLift(me,phase==='floor'))me.ready=false
    if(now>steps){tone(95,.14,.1,'triangle',0,42);steps=now+(run?.29:.45)}
   }
@@ -266,14 +293,11 @@ function update(dt){
    if(dist(me,g.ghost)<6&&!g.ghost.hidden){
     tone(240,.58,.09,'sine',0,395);tone(380,.64,.06,'sine',.28,218)
     nextWhisper=now+3
-   }else if(g.tasks.some(i=>!g.found.includes(i)&&insideRoom(me,i)&&dist(me,target(i))<4)){
-    tone(765,.37,.05);tone(830,.58,.04,'sine',.22)
-    nextWhisper=now+2
    }
   }
  }
  hud()
- draw(g,me,pitch,now,moving,brightness)
+ draw(g,me,pitch,now,moving,brightness,calm)
 }
 function frame(t){const dt=Math.min(.23,(t-last)/1000);last=t;update(Math.max(dt,0));raf=requestAnimationFrame(frame)}
 raf=requestAnimationFrame(frame)

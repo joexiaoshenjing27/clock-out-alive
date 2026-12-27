@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {furnish} from './dressing.mjs'
 import {flat,office,side,roomZ,rooms,target,dist,clamp} from './rules.mjs'
 const colors=[0xffbc28,0xe84e3d,0x56bcb4,0xb58bdd]
 const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry(),mats=new Map(),textures=new Map()
@@ -48,6 +49,18 @@ function sign(text,bg='#101f29',fg='#ffce60',width=256){
  }
  return textures.get(key)
 }
+function picture(name,fallback){
+ if(!textures.has(name)){
+  const m=typeof fallback==='number'?new T.MeshBasicMaterial({color:fallback}):fallback
+  const img=new Image();img.crossOrigin='anonymous'
+  img.onload=()=>{
+   const map=new T.Texture(img);map.colorSpace=T.SRGBColorSpace;map.magFilter=T.NearestFilter;map.needsUpdate=true
+   m.map=map;m.color.setHex(0xffffff);m.needsUpdate=true
+  }
+  img.src=name+'.webp';textures.set(name,m)
+ }
+ return textures.get(name)
+}
 function city(){
  if(!textures.has('city')){
   const map=texture(256,128,(c,w,h)=>{
@@ -61,7 +74,7 @@ function city(){
    }
   });textures.set('city',new T.MeshBasicMaterial({map}))
  }
- return textures.get('city')
+ return picture('kowloon',textures.get('city'))
 }
 function windowAt(o,x,z,ry){
  const a=group(o,x,1.91,z);a.rotation.y=ry
@@ -140,24 +153,15 @@ function flats(o){
   box(a,0,3.1,0,2.4,1,.18,0x657577)
   for(const n of [-1,1])box(a,n*1.21,1.34,0,.13,2.68,.26,0x533c30)
   box(a,0,2.63,0,2.54,.15,.25,0x543729)
-  sheet(a,0,2.95,.11,1.18,.45,sign('70'+(i+1),'#253341','#ffe2aa',144))
   box(a,-1.42,1.44,.12,.2,.28,.05,0xccc5af)
   box(a,2.65,1.8,.18,.15,3.6,.18,0x744737)
   for(let k=0;k<4;k++)box(a,2.65,k+.3,.18,.18,.12,.21,0x303c41)
   windowAt(o,8.62*s,z,-s*Math.PI/2)
-  box(o,6.65*s,.43,z,1.1,.86,1.5,0x684736)
-  box(o,6.65*s,.88,z,1.15,.1,1.54,0xae7543)
-  box(o,5.7*s,.38,z-2.72,3.2,.76,1.22,0x785039)
-  box(o,5.7*s,.85,z-2.72,3.17,.24,1.23,[0xb56245,0x93aeaf,0xbda16f][i%3])
-  box(o,6.8*s,1.04,z-2.72,.7,.15,.95,0xd4c9b1)
-  box(o,7.9*s,1.22,z+2.35,1.14,2.44,1.65,0x694536)
-  for(const n of [-1,1])box(o,7.3*s,1.22,z+2.35+n*.39,.07,2.29,.73,0x896349)
-  lamp(o,5.6*s,z)
   if(i%2===0){lamp(o,0,z);bulb(o,0,2.93,z,0xb0eeff,7,6.8)}
  }
  windowAt(o,0,-10.46,0)
  for(let i=0;i<3;i++)box(o,1.85+i*.19,3.33,0,.12,.12,21,0x7c4a35)
- for(const z of [-3.5,3.5]){sheet(o,0,2.85,z,1.1,.38,sign('电梯  ↑','#123c32','#9affd3',144),Math.PI);box(o,0,3.24,z,.05,.68,.05,0x162628)}
+ for(const z of [-3.5,3.5]){sheet(o,0,2.85,z,1.66,.37,sign('电梯  ↑','#123c32','#9affd3',196),Math.PI);box(o,0,3.24,z,.05,.68,.05,0x162628)}
 }
 function item(a,i){
  const b=(...args)=>box(a,...args)
@@ -167,19 +171,29 @@ function item(a,i){
  if(i===4){b(0,-.11,0,.35,.28,.32,0xd4743d);for(let j=-2;j<=2;j++)b(0,.14,j*.09,.12,.39-Math.abs(j)*.065,.1,0x6bd680).rotation.x=j*.31}
  if(i===5){b(0,0,0,.39,.41,.4,0xad7048);b(0,.31,0,.42,.32,.46,0xedb06a);for(const s of [-1,1]){b(0,.48,s*.18,.14,.15,.14,0xa0673e);b(0,.33,s*.11,.44,.06,.05,0x222222)}}
 }
+const matte=new T.MeshLambertMaterial(),unlit=new T.MeshBasicMaterial()
 function batch(o){
  const bins=new Map()
- o.updateMatrixWorld(true)
- o.traverse(m=>{if(m.geometry===cube){if(!bins.has(m.material))bins.set(m.material,[]);bins.get(m.material).push(m)}})
+ o.updateWorldMatrix(true,true)
+ const inv=o.matrixWorld.clone().invert()
+ o.traverse(m=>{if(m.geometry===cube&&!m.isInstancedMesh){
+  const key=m.material.map?m.material:m.material.isMeshBasicMaterial?unlit:matte
+  if(!bins.has(key))bins.set(key,[])
+  bins.get(key).push(m)
+ }})
  for(const [material,meshes] of bins){
   if(meshes.length<2)continue
   const inst=new T.InstancedMesh(cube,material,meshes.length)
-  meshes.forEach((m,i)=>{inst.setMatrixAt(i,m.matrixWorld);m.removeFromParent()});o.add(inst)
+  meshes.forEach((m,i)=>{
+   inst.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,m.matrixWorld))
+   if(!material.map)inst.setColorAt(i,m.material.color)
+   m.removeFromParent()
+  });o.add(inst)
  }
 }
 function build(floor){
  const o=new T.Scene(),w=floor?17.3:14,d=floor?21:10
- o.background=new T.Color(0x12202a);o.fog=new T.FogExp2(0x142536,.045)
+ o.background=new T.Color(0x12202a);o.fog=new T.FogExp2(floor?0x0c212b:0x142536,floor?.056:.045)
  o.add(new T.HemisphereLight(0xb8d5ff,0x918076,floor?.69:1.04))
  sheet(o,0,0,0,w,d,surface('floor',w,d)).rotation.x=-Math.PI/2
  sheet(o,0,3.6,0,w,d,surface('ceiling',w,d)).rotation.x=Math.PI/2
@@ -215,7 +229,8 @@ export function world(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})
  const cam=new T.PerspectiveCamera(70,1,.04,40)
  const lobby=build(false),floor=build(true)
- const light=new T.SpotLight(0xffe2ab,19,12,.51,.59,1.42)
+ const dress=furnish(floor,{box,group,sheet,texture,sign,picture,batch})
+ const light=new T.SpotLight(0xffe2ab,15,12,.51,.67,1.34)
  cam.add(light,light.target);light.position.set(.12,-.1,0);light.target.position.set(0,0,-4)
  const held=group(cam,.225,-.186,-.37);held.rotation.x=.19;held.rotation.y=.15;held.scale.setScalar(.76)
  box(held,0,0,0,.095,.095,.33,0x263747);box(held,0,0,-.17,.135,.135,.12,0x384252)
@@ -236,6 +251,32 @@ export function world(canvas){
  const fixedLights=[]
  floor.traverse(o=>{if(o.isPointLight&&o!==glow&&o!==aura)fixedLights.push(o)})
  const hallLight=bulb(floor,0,2.95,0,0xc4eaff,7,7)
+ const roomColors=[0xffa45c,0x80d5ff,0x64ffc4,0xff7051,0x89ff94,0xffae65]
+ const proofCam=new T.PerspectiveCamera(45,4/3,.08,12),alarmColor=new T.Color(0xff3e27)
+ const proofLight=bulb(floor,0,2,0,0xfff0c7,4,3)
+ proofLight.visible=false
+ function photograph(i){
+  const o=things[i],q=target(i),section=dress.sections[i],restore=[]
+  function set(obj,key,value){const old=obj[key];restore.push(()=>{obj[key]=old});obj[key]=value}
+  const film=document.createElement('canvas');film.width=264;film.height=198
+  const ctx=film.getContext('2d'),w=canvas.width,h=canvas.height
+  const ww=Math.min(w,h*4/3),hh=ww*.75
+  try{
+   set(o,'visible',true);set(o.position,'y',1.54);set(o.rotation,'y',0)
+   set(section,'visible',true);set(cam,'visible',false)
+   for(const {a} of peers.values())set(a,'visible',false)
+   proofCam.position.set(q.x-side(i)*1.65,1.84,q.z+.39);proofCam.lookAt(q.x,1.61,q.z)
+   proofLight.position.copy(proofCam.position);set(proofLight,'visible',true)
+   set(hallLight,'visible',false);set(glow,'visible',false)
+   renderer.setViewport((w-ww)/2,(h-hh)/2,ww,hh)
+   renderer.render(floor,proofCam)
+   ctx.drawImage(canvas,(w-ww)/2,(h-hh)/2,ww,hh,0,0,264,198)
+  }finally{
+   renderer.setViewport(0,0,w,h)
+   for(const undo of restore)undo()
+  }
+  return film
+ }
  hallLight.visible=false
  const peers=new Map()
  let quality=1,lastFrame=0,sampleMs=0,frames=0,headroom=0,previousBrightness
@@ -259,20 +300,28 @@ export function world(canvas){
   if(next!==quality){quality=next;headroom=0;resize()}
  }
  resize();window.addEventListener('resize',resize)
- function draw(g,me,pitch,t,moving,brightness){
+ function draw(g,me,pitch,t,moving,brightness,calm=false){
   adapt()
   const scene=g.phase==='floor'?floor:lobby
+  if(scene===floor)dress(g,me,calm)
   if(cam.parent!==scene)scene.add(cam)
   cam.position.set(me.x,1.54+(moving?.035*Math.sin(t*11):0),me.z)
   cam.rotation.set(pitch,me.yaw,0,'YXZ');light.visible=me.lit;held.position.y=(cam.aspect<.8?-.253:-.214)+.004*Math.sin(t*3)
   h.visible=g.ghost.hidden<=0;h.position.set(g.ghost.x,1.32+Math.sin(t*3)*.16,g.ghost.z);h.rotation.y=Math.atan2(me.x-h.position.x,me.z-h.position.z)
   // Keep the flashlight and the nearest pool of ceiling light on slow renderers.
-  const economy=quality<.8
+  const economy=quality<.8,age=g.time-g.eventTime
+  const dip=calm?0:Math.max(0,1-Math.abs(age-1.65)/1.65)
+  const storm=calm?0:Math.max(0,1-Math.abs(g.time%23-7.5)/.75)
+  const alarm=calm?0:g.found.length===3?.5+.15*Math.sin(g.time*2):dip
+  const inside=Math.abs(me.x)>2.72
+  const ri=clamp(Math.round((7-me.z)/7),0,2)*2+(me.x>0?1:0)
   for(const l of fixedLights)l.visible=!economy
-  hallLight.visible=economy
-  hallLight.position.z=clamp(me.z,-7,9)
+  hallLight.visible=true
+  hallLight.position.set(inside?side(ri)*5.82:0,2.63,inside?roomZ(ri):clamp(me.z,-7,9))
+  hallLight.color.setHex(inside?roomColors[ri]:0x9bdeff).lerp(alarmColor,alarm)
+  hallLight.intensity=(inside?6:economy?5:1.3)*(1-dip*.72)+alarm*2
   aura.position.copy(h.position);aura.visible=!economy&&h.visible
-  floor.children[0].intensity=(economy?.85:.69)-(h.visible&&dist(g.ghost,me)<5?.22*(1+Math.sin(4*t)):0)
+  floor.children[0].intensity=(economy?.68:.53)+storm*.36-dip*.28-(!calm&&h.visible&&dist(g.ghost,me)<5?.09*(1+Math.sin(3*t)):0)
   let closest=9;glow.visible=false
   for(const i of rooms){
    const a=things[i];a.visible=g.tasks.includes(i)&&!g.found.includes(i)
@@ -293,5 +342,6 @@ export function world(canvas){
   }
   renderer.render(scene,cam)
  }
+ draw.photograph=photograph
  return draw
 }

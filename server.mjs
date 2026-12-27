@@ -37,11 +37,11 @@ function input(c,m){
    let dx=m.x-p.x,dz=m.z-p.z,d=Math.hypot(dx,dz)
    const max=Math.min(2.6,(now-c.move)*.006+.16)
    if(d>max){dx*=max/d;dz*=max/d}
-   if(Number.isFinite(dx+dz))walk(p,dx,dz,g.phase==='floor')
+   if(Number.isFinite(dx+dz))walk(p,dx,dz,g.phase==='floor',g.doors)
    p.yaw=m.yaw;p.lit=!!m.lit;c.move=now
    if(!inLift(p,g.phase==='floor'))p.ready=false
   }
-  if(m.act&&now-c.act>200){action(g,p);c.act=now}
+  if(m.act&&now-c.act>200){action(g,p,m.act===true?null:m.act);c.act=now}
  }
 }
 const server=createServer(async(req,res)=>{

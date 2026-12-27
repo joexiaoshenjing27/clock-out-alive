@@ -7,7 +7,7 @@
 ## Solo
 - 单人试玩 → walk forward to the lift, E → 平安大厦 · 7F. Test mouse look, flashlight, sprint, collisions, joystick, swipe and 交互.
 - Check that 已暂停 freezes time, and continuing resumes it. Check legibility and render speed at 920 × 540 and 375 × 812.
-- Follow the three room numbers. Near each item press E. After a room is cleared, all spots in that room should read 本房间已无异常 even near shared walls. Check the return to the elevator, 下班打卡, ￥500 and 全队返回办公室.
+- Explore the three pairs of flats by sound and golden glow. At a gate press E to open. Near each item press E to photograph. A cleared room should not pick up a sound from across a wall. Check the return to the elevator, 下班打卡, ￥500 and 全队返回办公室.
 
 ## Team
 - Host creates room; second player tries invalid code and enters the correct one. Check movement, names, flashlight, readiness, cancellation, departure, rejection of late joiners, teamwork, settlement and replay.
@@ -15,3 +15,7 @@
 
 ## Hosted preview
 - Check revised assets, sound, real create/join, and enter the seventh floor. Confirm no false room hint near the wall.
+
+## v0.2 雨夜来电
+- Compare menu, rain outside, corridor at night, props in each of six rooms, gentle apparition, light changes and reduced-effects mode. No sudden loud sounds or rapid flashes.
+- Test metal gates both ways; a player in the doorway prevents closure. Check shared state, camera evidence, same payout, and clean replay.
