@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "@fontsource/black-ops-one": "^6.0.0",
+    "@fontsource/noto-sans-sc": "^6.0.0",
+    "@fontsource/zcool-kuaile": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.180.0",
+    "ws": "^8.23.4"
+  }
+}
