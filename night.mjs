@@ -167,6 +167,8 @@ export function interact(g,p,act){
 export function nightStep(g,dt){
  const h=g.ghost
  h.age+=dt
+ const stepVol=g.gear?.includes('shoes')?2.5:5
+ const hasBattery=!!g.gear?.includes('battery')
  for(const p of g.players){
   p.immune=Math.max(0,p.immune-dt)
   if(p.held>0&&(p.held-=dt)<=0)recover(p)
@@ -178,7 +180,29 @@ export function nightStep(g,dt){
   if(p.hide!=null&&!p.hidMark&&g.time>=10&&dist(p,h)<7&&(h.mode!=='inspect'||h.target!==p.id)){
    p.hidMark=true;p.hides=(p.hides||0)+1
   }
-  if(p.run&&g.time>=p.stepAt){noise(g,p,5);p.stepAt=g.time+.8}
+  if(p.run&&g.time>=p.stepAt){noise(g,p,stepVol);p.stepAt=g.time+.8}
+ }
+ if(g.decoy){
+  if(!g.decoy.rang&&g.time>=g.decoy.at){g.decoy.rang=true;noise(g,g.decoy,12)}
+  else if(g.time>=g.decoy.at+2.2)g.decoy=null
+ }
+ if(g.time>=10){
+  if(!g.mimic&&g.time>=(g.mimicAt??18)&&g.found.length<3){
+   const spots=[[0,-7],[0,0],[0,7],[-1.5,-3.5],[1.5,3.5]]
+   const pick=spots.find(([x,z])=>g.players.every(p=>dist(p,{x,z})>5.5)&&dist(h,{x,z})>2.5)
+   if(pick){
+    const near=g.players[0]||{x:0,z:9}
+    g.mimic={x:pick[0],z:pick[1],yaw:Math.atan2(near.x-pick[0],near.z-pick[1]),slot:(g.mimicCount||0)%4,until:g.time+16,seen:0}
+    g.mimicCount=(g.mimicCount||0)+1;g.mimicAt=g.time+28
+   }
+  }else if(g.mimic){
+   const m=g.mimic
+   const close=g.players.some(p=>!p.held&&p.hide==null&&dist(p,m)<2.3&&clearSight(g,p,m))
+   const litMimic=g.players.some(p=>p.lit&&!p.held&&p.hide==null&&dist(p,m)<7.5&&facing(p,m)>.88&&clearSight(g,p,m))
+   m.seen=litMimic?m.seen+dt:0
+   if(close||m.seen>=.35){noise(g,m,8);g.mimic=null;g.mimicEvent=g.time}
+   else if(g.time>=m.until)g.mimic=null
+  }
  }
  h.cool=Math.max(0,h.cool-dt)
  if(h.stun>0){h.stun=Math.max(0,h.stun-dt);return}
@@ -190,7 +214,7 @@ export function nightStep(g,dt){
  if(g.time>=10){
   const flasher=!h.cool&&g.players.find(p=>p.lit&&!safe(p)&&p.hide==null&&dist(p,h)<5&&facing(p,h)>.91&&clearSight(g,p,h))
   h.beam=flasher?h.beam+dt:0
-  if(h.beam>=.6){h.stun=1.5;h.cool=12;h.beam=0;h.grab=0;if(flasher)flasher.stuns=(flasher.stuns||0)+1;return}
+  if(h.beam>=.6){h.stun=hasBattery?2.2:1.5;h.cool=hasBattery?7:12;h.beam=0;h.grab=0;if(flasher)flasher.stuns=(flasher.stuns||0)+1;return}
   const target=g.players.find(p=>p.id===h.target)
   if(h.mode==='inspect'){
    if(!target||target.hide==null){search(h);return}

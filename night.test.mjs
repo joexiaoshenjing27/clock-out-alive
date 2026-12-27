@@ -112,3 +112,49 @@ test('settlement titles track rescues, effective hides and stuns without changin
  action(g,p)
  assert.equal(g.phase,'lobby');assert.equal(p.hides,0);assert.equal(r.rescues,0);assert.equal(q.stuns,0);assert.equal(g.pings.length,0)
 })
+test('equipment shop buys battery, shoes and decoy; effects apply on 7F and bank persists across replay',()=>{
+ const g=game()
+ join(g,'p0','');const p=g.players[0]
+ g.bank=600
+ action(g,p,{buy:'battery'});action(g,p,{buy:'shoes'});action(g,p,{buy:'decoy'})
+ assert.equal(g.bank,70);assert.deepEqual(g.gear,['battery','shoes','decoy'])
+ p.ready=true;next(g);g.time=12;p.lit=false
+ assert.equal(p.decoy,1)
+ // Shoes reduce sprint noise from 5m to 2.5m
+ Object.assign(g.ghost,{mode:'patrol',x:0,z:0,yaw:0})
+ Object.assign(p,{x:0,z:3.8,run:true,stepAt:0})
+ tick(g,.1);assert.equal(g.ghost.mode,'patrol')
+ p.run=false
+ // Battery extends stun to 2.2s and reduces cooldown to 7s
+ Object.assign(g.ghost,{x:0,z:-3,yaw:0,cool:0,stun:0,mode:'patrol'})
+ Object.assign(p,{x:0,z:0,lit:true,yaw:0})
+ tick(g,.67);assert.ok(g.ghost.stun>2.05);tick(g,2.3);assert.ok(g.ghost.cool>4.5&&g.ghost.cool<=7)
+ // Decoy rings after 2.5s and draws guard from 9m away while player slips out of sight
+ Object.assign(g.ghost,{mode:'patrol',x:0,z:-7,yaw:Math.PI,stun:0,cool:0,goal:{x:0,z:-7}})
+ Object.assign(p,{x:0,z:2,lit:false})
+ action(g,p,{decoy:true});assert.equal(p.decoy,0);assert.ok(g.decoy)
+ Object.assign(p,{x:-4.5,z:7})
+ tick(g,2.6);assert.equal(g.decoy.rang,true);assert.equal(g.ghost.mode,'listen')
+ // Settlement credits bank; replay clears gear but keeps bank
+ g.found=g.tasks.slice();p.x=0;p.z=9;action(g,p)
+ assert.equal(g.pay,500);assert.equal(g.bank,570)
+ action(g,p)
+ assert.equal(g.phase,'lobby');assert.equal(g.bank,570);assert.equal(g.gear.length,0)
+})
+test('mimic teammate spawns after 18s and dissolves with noise and event on close approach or light',()=>{
+ const [g,h,p]=start(1)
+ Object.assign(h,{mode:'patrol',x:0,z:7,yaw:0})
+ Object.assign(p,{x:0,z:9,lit:false})
+ g.time=18.1;tick(g,.1)
+ assert.ok(g.mimic,'mimic should spawn away from player')
+ const mx=g.mimic.x,mz=g.mimic.z
+ Object.assign(h,{mode:'patrol',x:mx,z:mz+3.5,yaw:0})
+ Object.assign(p,{x:mx,z:mz+1.2,lit:false})
+ tick(g,.1)
+ assert.equal(g.mimic,null);assert.ok(g.mimicEvent>0);assert.equal(h.mode,'listen')
+})
+test('cloudflare worker modules import cleanly',async()=>{
+ const mod=await import('./worker/index.mjs')
+ assert.equal(typeof mod.default?.fetch,'function')
+ assert.equal(typeof mod.RoomDO,'function')
+})

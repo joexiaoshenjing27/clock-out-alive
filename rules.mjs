@@ -37,6 +37,11 @@ export const nearItem=(p,g)=>g.tasks.find(i=>!g.found.includes(i)&&insideRoom(p,
 export const nearDoor=(p,g)=>g.phase==='floor'?rooms.find(i=>Math.abs(p.x-side(i)*gap)<1.45&&Math.abs(p.z-roomZ(i))<1.38):undefined
 export const occupied=(g,i)=>[...g.players,g.ghost].some(p=>Math.abs(p.x-side(i)*gap)<.5&&Math.abs(p.z-roomZ(i))<1.55)
 export const pings=['它在我这','快走']
+export const shop=[
+ {id:'battery',name:'强光电池',cost:200,desc:'下局手电定身延至 2.2 秒，冷却降至 7 秒'},
+ {id:'shoes',name:'软底胶鞋',cost:180,desc:'下局冲刺脚步声范围降至 2.5 米'},
+ {id:'decoy',name:'发条声诱',cost:150,desc:'七楼按 Q 放置闹钟，2.5 秒后响铃引开查夜人'}
+]
 export function titleFor(p){
  if(p.rescues>0)return '临时保安'
  if(p.hides>0)return '柜中常客'
@@ -44,8 +49,8 @@ export function titleFor(p){
  if(p.count>=2)return '金牌摄影'
  return ''
 }
-const fresh=()=>({hide:null,held:0,immune:0,rescue:null,help:0,run:false,stepAt:0,serial:0,pingAt:-10,rescues:0,hides:0,stuns:0,hidMark:false})
-export function game(code=''){return {code,phase:'lobby',round:0,time:0,players:[],tasks:[],found:[],doors:[],pings:[],eventTime:-30,ghost:guard(),pay:0}}
+const fresh=()=>({hide:null,held:0,immune:0,rescue:null,help:0,run:false,stepAt:0,serial:0,pingAt:-10,rescues:0,hides:0,stuns:0,hidMark:false,decoy:0})
+export function game(code=''){return {code,phase:'lobby',round:0,time:0,players:[],tasks:[],found:[],doors:[],pings:[],gear:[],bank:0,decoy:null,mimic:null,mimicAt:18,mimicCount:0,mimicEvent:-30,eventTime:-30,ghost:guard(),pay:0}}
 export function join(g,id,name){
  const slot=seats.findIndex((_,k)=>!g.players.some(p=>p.slot===k))
  g.players.push({id,name:name.trim().slice(0,12)||'调查员 0'+(slot+1),slot,x:seats[slot],z:3.25,yaw:0,lit:true,ready:false,count:0,...fresh()})
@@ -53,17 +58,23 @@ export function join(g,id,name){
 export function next(g){
  if(!g.players.length||g.phase==='pay'||!g.players.every(p=>p.ready))return
  if(g.phase==='lobby'){
-  g.phase='floor';g.round++;g.time=0;g.found=[];g.tasks=[];g.pings=[];g.ghost=guard();g.pay=0
+  g.phase='floor';g.round++;g.time=0;g.found=[];g.tasks=[];g.pings=[];g.decoy=null;g.mimic=null;g.mimicAt=18;g.mimicEvent=-30;g.ghost=guard();g.pay=0
   g.doors=[true,true,false,false,false,false];g.eventTime=-30
   for(let k=0;k<3;k++)g.tasks.push(k*2+Math.floor(Math.random()*2))
-  for(const p of g.players)Object.assign(p,{x:seats[p.slot],z:9.4,ready:false,yaw:0,count:0,...fresh()})
- }else{g.phase='pay';g.pay=300+g.found.length*60+g.players.length*20}
+  const hasDecoy=g.gear?.includes('decoy')?1:0
+  for(const p of g.players)Object.assign(p,{x:seats[p.slot],z:9.4,ready:false,yaw:0,count:0,...fresh(),decoy:hasDecoy})
+ }else{g.phase='pay';g.pay=300+g.found.length*60+g.players.length*20;g.bank=(g.bank||0)+g.pay}
 }
 export function action(g,p,intent){
  if(g.phase==='pay'){
-  g.phase='lobby';g.tasks=[];g.found=[];g.time=0;g.doors=[];g.pings=[]
+  g.phase='lobby';g.tasks=[];g.found=[];g.time=0;g.doors=[];g.pings=[];g.gear=[];g.decoy=null;g.mimic=null;g.mimicEvent=-30
   g.ghost=guard()
   for(const q of g.players)Object.assign(q,{ready:false,x:seats[q.slot],z:3.25,yaw:0,count:0,...fresh()})
+  return
+ }
+ if(g.phase==='lobby'&&intent?.buy){
+  const item=shop.find(x=>x.id===intent.buy)
+  if(item&&!g.gear.includes(item.id)&&g.bank>=item.cost){g.bank-=item.cost;g.gear.push(item.id)}
   return
  }
  if(g.phase==='floor'&&intent?.ping!=null){
@@ -72,6 +83,13 @@ export function action(g,p,intent){
    p.pingAt=g.time
    g.pings.push({id:p.id,name:p.name,text:pings[idx],at:g.time})
    if(g.pings.length>4)g.pings.shift()
+  }
+  return
+ }
+ if(g.phase==='floor'&&intent?.decoy){
+  if(!p.held&&p.hide==null&&p.decoy>0&&!g.decoy){
+   p.decoy--
+   g.decoy={x:p.x,z:p.z,at:g.time+2.5,rang:false}
   }
   return
  }

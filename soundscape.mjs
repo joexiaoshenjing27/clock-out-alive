@@ -25,8 +25,8 @@ export function soundscape(ctx,master){
   amp.gain.setValueAtTime(.0001,t);amp.gain.exponentialRampToValueAtTime(gain,t+Math.min(len*.21,.09));amp.gain.exponentialRampToValueAtTime(.0001,t+len)
   amp.connect(st).connect(muffle);src.start(t);src.stop(t+len)
  }
- let beat=-1,loop=-1,vol=0,cut=16000,doors='',count=0,keysAt=0
- function stop(){weather.gain.setTargetAtTime(0,ctx.currentTime,.16);muffle.frequency.setTargetAtTime(16000,ctx.currentTime,.12);vol=0;cut=16000;beat=loop=-1;doors='';count=0}
+ let beat=-1,loop=-1,vol=0,cut=16000,doors='',count=0,keysAt=0,decoyAt=-1
+ function stop(){weather.gain.setTargetAtTime(0,ctx.currentTime,.16);muffle.frequency.setTargetAtTime(16000,ctx.currentTime,.12);vol=0;cut=16000;beat=loop=-1;doors='';count=0;decoyAt=-1}
  function step(g,p,paused){
   if(!g||g.phase==='pay'){if(vol)stop();return}
   const floor=g.phase==='floor',time=g.time
@@ -35,6 +35,13 @@ export function soundscape(ctx,master){
   const targetCut=p.hide===3?620:p.hide!=null?980:16000
   if(targetCut!==cut){cut=targetCut;muffle.frequency.setTargetAtTime(cut,ctx.currentTime,.14)}
   if(!floor||paused){doors='';count=g.found.length;return}
+  if(g.decoy?.rang&&g.decoy.at!==decoyAt){
+   decoyAt=g.decoy.at
+   const dd=Math.max(1,dist(p,g.decoy))
+   const pan=((g.decoy.x-p.x)*Math.cos(p.yaw)-(g.decoy.z-p.z)*Math.sin(p.yaw))/dd
+   const gain=.14*Math.min(1,4/dd)
+   for(let j=0;j<6;j++)play(j%2?1380:1040,.11,gain,pan,j*.14,j%2?1320:980,'triangle')
+  }
   const h=g.ghost,dg=dist(p,h)
   if(time<keysAt-1.5)keysAt=0
   if(dg<10&&!h.stun&&time>=keysAt){

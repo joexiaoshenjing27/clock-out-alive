@@ -271,6 +271,11 @@ export function world(canvas){
  const proofCam=new T.PerspectiveCamera(45,4/3,.08,12),alarmColor=new T.Color(0xff3e27)
  const proofLight=bulb(floor,0,2,0,0xfff0c7,4,3)
  proofLight.visible=false
+ const decoyMesh=group(floor,0,.18,0);decoyMesh.visible=false
+ box(decoyMesh,0,0,0,.22,.24,.14,0xc74930);box(decoyMesh,0,0,.08,.16,.16,.02,'#f2dda8')
+ for(const s of [-1,1])box(decoyMesh,s*.09,.15,0,.08,.06,.08,0xd6a642)
+ const mimicMesh=avatar(floor,{x:0,z:0,slot:0,name:'同事…？'})
+ mimicMesh.a.visible=false
  function photograph(i){
   const o=things[i],q=target(i),section=dress.sections[i],restore=[]
   function set(obj,key,value){const old=obj[key];restore.push(()=>{obj[key]=old});obj[key]=value}
@@ -279,7 +284,7 @@ export function world(canvas){
   const ww=Math.min(w,h*4/3),hh=ww*.75
   try{
    set(o,'visible',true);set(o.position,'y',1.54);set(o.rotation,'y',0)
-   set(section,'visible',true);set(cam,'visible',false)
+   set(section,'visible',true);set(cam,'visible',false);set(decoyMesh,'visible',false);set(mimicMesh.a,'visible',false)
    for(const {a} of peers.values())set(a,'visible',false)
    proofCam.position.set(q.x-side(i)*1.65,1.84,q.z+.39);proofCam.lookAt(q.x,1.61,q.z)
    proofLight.position.copy(proofCam.position);set(proofLight,'visible',true)
@@ -360,6 +365,18 @@ export function world(canvas){
    a.position.x+=(p.x-a.position.x)*.42;a.position.z+=(p.z-a.position.z)*.42;a.rotation.y=p.yaw+Math.PI
    torch.visible=p.lit;a.visible=p.hide==null&&dist(p,me)>.53;a.scale.y=p.held?.62:1
    feet.forEach((f,i)=>f.rotation.x=v?Math.sin(t*10+i*Math.PI)*.5:0)
+  }
+  decoyMesh.visible=scene===floor&&!!g.decoy
+  if(decoyMesh.visible){
+   decoyMesh.position.set(g.decoy.x,.18,g.decoy.z)
+   decoyMesh.rotation.z=g.decoy.rang&&!calm?Math.sin(t*42)*.24:0
+  }
+  mimicMesh.a.visible=scene===floor&&!!g.mimic
+  if(mimicMesh.a.visible){
+   mimicMesh.a.position.set(g.mimic.x,0,g.mimic.z)
+   mimicMesh.a.rotation.y=g.mimic.yaw
+   mimicMesh.a.rotation.z=calm?0:.06*Math.sin(t*2.4)
+   mimicMesh.torch.visible=!calm?Math.sin(t*13)>-.3:true
   }
   if(previousBrightness!==brightness){
    canvas.style.filter=brightness===1?'none':'brightness('+brightness+')'

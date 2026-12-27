@@ -1,6 +1,6 @@
 import {decorate,icon} from './pixels.mjs'
 import {world} from './world.mjs'
-import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers,titleFor} from './rules.mjs'
+import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers,titleFor,shop} from './rules.mjs'
 import {soundscape} from './soundscape.mjs'
 import {shelters,nearHide,rescueTarget,exitSpot} from './night.mjs'
 const $=id=>document.getElementById(id),show=(id,v=true)=>$(id).hidden=!v
@@ -9,7 +9,9 @@ const canvas=$('view'),keys=new Set(),touch=matchMedia('(pointer:coarse)').match
 let g,me,draw,solo=false,conn=null,phase='',nickname='',yaw=0,pitch=0,joy=[0,0],drag=null
 let muted=false,vol=.5,sense=1,brightness=1.06,audio,master,beat=0,melody=0,steps=0,transit=0,alertUntil=0
 let now=0,last=performance.now(),activeModal='',raf
-let ambient,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,photos=[],photoUntil=0,lastPing=-1
+let ambient,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,photos=[],photoUntil=0,lastPing=-1,lastMimic=-30
+const loadBank=()=>{try{return Math.max(0,Number(localStorage.getItem('coa_bank'))||0)}catch{return 0}}
+const saveBank=v=>{try{localStorage.setItem('coa_bank',String(Math.max(0,Math.floor(v||0))))}catch{}}
 function tone(hz,len,amp=.12,type='sine',offset=0,to=hz){
  if(!audio||muted)return
  const o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime+offset
@@ -99,8 +101,27 @@ function roomForm(create){
 $('create').onclick=()=>roomForm(true);$('join').onclick=()=>roomForm(false)
 $('single').onclick=()=>{
  if(!init())return
- solo=true;g=game();join(g,'solo',nickname);me=g.players[0];switchPhase()
+ solo=true;g=game();g.bank=loadBank();join(g,'solo',nickname);me=g.players[0];switchPhase()
 }
+function buyItem(id){
+ if(!g||phase!=='lobby')return
+ const intent={buy:id}
+ if(solo){action(g,me,intent);saveBank(g.bank);openShop()}
+ else if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(intent)))
+ else if(conn)conn.act=intent
+}
+function openShop(){
+ if(!g||phase!=='lobby')return
+ const bank=g.bank||0
+ const rows=shop.map(it=>{
+  const owned=g.gear?.includes(it.id),afford=bank>=it.cost
+  return '<div class="gear-item"><div><b>'+it.name+'</b> · ￥'+it.cost+'<small>'+it.desc+'</small></div><button type="button" data-buy="'+it.id+'"'+(owned||!afford?' disabled':'')+'>'+(owned?'已装备':'购买')+'</button></div>'
+ }).join('')
+ modal('shop','公司装备库','<p>当前经费：<b>￥'+bank+'</b>（完成一局自动入账，购买后全队下局生效）</p>'+rows+'<button class="primary" id="shopClose">返回办公室</button>')
+ for(const b of $('content').querySelectorAll('[data-buy]'))b.onclick=()=>buyItem(b.dataset.buy)
+ $('shopClose').onclick=close
+}
+$('shopBtn').onclick=openShop
 function notice(s,seconds=2.6){$('notice').textContent=s;alertUntil=now+seconds}
 function evidence(i){
  const pic=draw.photograph(i),paper=document.createElement('figure'),cap=document.createElement('figcaption')
@@ -109,7 +130,7 @@ function evidence(i){
  $('snapshot').replaceChildren(paper);photoUntil=now+3.15;show('snapshot')
 }
 function switchPhase(){
- show('snapshot',false);photoUntil=0;lastPing=-1
+ show('snapshot',false);photoUntil=0;lastPing=-1;lastMimic=-30
  phase=g.phase;clear();yaw=pitch=0;close();show('tools',false);show('home',false)
  show('hud',phase!=='pay');show('view',phase!=='pay');show('end',phase==='pay')
  if(phase==='floor'){
@@ -118,10 +139,11 @@ function switchPhase(){
  }else{
   transit=0;show('transit',false)
   if(phase==='pay'){
+   if(solo)saveBank(g.bank)
    ding();tone(1050,1,.15,'triangle',.4)
    if(document.pointerLockElement)document.exitPointerLock()
    const s=Math.floor(g.time)
-   $('report').innerHTML='<p>用时 '+Math.floor(s/60)+' 分 '+s%60+' 秒　·　异常 3 / 3</p><div class="row">调查费<span>￥300</span></div><div class="row">取证奖励<span>￥180</span></div><div class="row">撤离奖金<span>￥'+(g.pay-480)+'</span></div><div class="row">全队收入<b>￥'+g.pay+'</b></div>'
+   $('report').innerHTML='<p>用时 '+Math.floor(s/60)+' 分 '+s%60+' 秒　·　异常 3 / 3</p><div class="row">调查费<span>￥300</span></div><div class="row">取证奖励<span>￥180</span></div><div class="row">撤离奖金<span>￥'+(g.pay-480)+'</span></div><div class="row">全队收入<b>￥'+g.pay+'</b></div><div class="row">公司经费余额<span>￥'+(g.bank||0)+'</span></div>'
    const album=document.createElement('div');album.className='album';album.append(...photos);$('report').firstElementChild.after(album)
    for(const p of g.players){
     const row=document.createElement('div');row.className='row'
@@ -130,14 +152,20 @@ function switchPhase(){
     if(tag){const em=document.createElement('em');em.className='badge';em.textContent=tag;who.append(em)}
     const n=document.createElement('span');n.textContent=p.count?'调查 '+p.count+' 件':'气氛担当';row.append(who,n);$('report').append(row)
    }
-  }else notice(touch?'左侧移动，滑动右侧转向':'走到前方电梯的黄线内，按 E 集合',3.2)
+  }else notice(touch?'左侧移动，滑动右侧转向':'走到前方电梯的黄线内，按 E 集合；按 B 打开装备库',3.6)
  }
 }
 function changes(found,held){
  if(g.phase!==phase){switchPhase();return}
+ if(activeModal==='shop')openShop()
  if(g.found.length>found){
   for(const i of g.found.slice(found))evidence(i)
   notice(whispers[g.found.at(-1)],3.65)
+ }
+ if(g.mimicEvent>lastMimic&&g.mimicEvent>0){
+  lastMimic=g.mimicEvent
+  tone(330,.38,.09,'sine',0,196);tone(247,.52,.07,'triangle',.12,147)
+  notice('刚才那位同事，一直在电梯口没动过。',3.4)
  }
  const latest=g.pings?.at(-1)
  if(latest&&latest.at>lastPing){lastPing=latest.at;if(latest.id!==me.id)tone(880,.08,.06,'sine',0,660)}
@@ -162,7 +190,7 @@ function receive(c,msg){
   if(g)return fail(msg.error)
   disconnect();$('err').textContent=msg.error;$('go').disabled=false;$('go').textContent='重试';return
  }
- c.id=msg.id||c.id;c.token=msg.token||c.token
+ c.id=msg.id||c.id;c.token=msg.token||c.token;c.code=msg.g?.code||c.code
  const player=msg.g.players.find(p=>p.id===c.id)
  if(!player)return fail('你已离开房间')
  const found=g?.found.length||0,held=me?.held||0
@@ -177,14 +205,15 @@ function receive(c,msg){
 }
 function connect(hello){
  solo=false
- const c=conn={act:false}
+ const c=conn={act:false,code:hello.code||''}
+ const qs=()=>c.code?'?code='+encodeURIComponent(c.code):hello.create?'?create=1':''
  async function polling(){
   if(c.poll||c!==conn)return
   c.poll=true;clearTimeout(c.timeout);c.ws?.close();c.ws=null
   while(conn===c){
    try{
     const body=c.token?{token:c.token,...pose(c.act)}:hello;c.act=false
-    const resp=await fetch(api+'/sync',{method:'POST',body:JSON.stringify(body),signal:AbortSignal.timeout(7500)})
+    const resp=await fetch(api+'/sync'+qs(),{method:'POST',body:JSON.stringify(body),signal:AbortSignal.timeout(7500)})
     if(!resp.ok)throw Error()
     receive(c,await resp.json())
    }catch{if(conn===c)fail('联机服务暂时无法连接，请重试，或先选择单人试玩。');return}
@@ -192,7 +221,7 @@ function connect(hello){
   }
  }
  try{
-  const ws=c.ws=new WebSocket(api.replace(/^http/,'ws')+'/ws')
+  const ws=c.ws=new WebSocket(api.replace(/^http/,'ws')+'/ws'+qs())
   c.timeout=setTimeout(()=>{if(!c.id)polling()},3800)
   ws.onopen=()=>{if(!c.poll)ws.send(JSON.stringify(hello))}
   ws.onmessage=e=>{
@@ -227,6 +256,15 @@ function sendPing(idx){
  if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(intent)))
  else if(conn)conn.act=intent
 }
+function useDecoy(){
+ if(!running()||phase!=='floor'||me.held||me.hide!=null||!me.decoy||g.decoy)return
+ const intent={decoy:true}
+ tone(520,.1,.09,'triangle',0,780)
+ if(solo){action(g,me,intent);notice('发条声诱已启动，2.5 秒后响铃',2.2)}
+ else if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(intent)))
+ else if(conn)conn.act=intent
+}
+$('decoyBtn').onclick=useDecoy
 for(const b of $('pings').querySelectorAll('button'))b.onclick=()=>sendPing(Number(b.dataset.ping))
 $('flash').onclick=flash;$('use').onclick=act
 function running(){return g&&!activeModal&&phase!=='pay'&&now>=transit}
@@ -238,6 +276,8 @@ window.addEventListener('keydown',e=>{
  if(!e.repeat){
   if(e.code==='KeyE')act()
   if(e.code==='KeyF')flash()
+  if(e.code==='KeyB'&&phase==='lobby')openShop()
+  if(e.code==='KeyQ'&&phase==='floor')useDecoy()
   if(e.code==='Digit1')sendPing(0)
   if(e.code==='Digit2')sendPing(1)
  }
@@ -296,6 +336,8 @@ function hud(){
  $('hud').classList.toggle('concealed',hidden);$('hud').classList.toggle('urgent',urgent)
  $('danger').classList.toggle('hot',urgent);show('stamp',!!me.held);show('slit',hidden)
  show('pings',floor&&!solo)
+ show('shopBtn',!floor)
+ show('decoyBtn',floor&&me.decoy>0&&!hidden&&!me.held&&!g.decoy)
  if(floor&&!solo){
   const wait=Math.ceil(5-(g.time-(me.pingAt??-10)))
   for(const b of $('pings').querySelectorAll('button'))b.disabled=wait>0
@@ -313,10 +355,11 @@ function hud(){
  else if(floor&&Math.abs(me.x)>3)hint=rem.some(n=>insideRoom(me,n))?'附近有异常反应':'本房间已无异常'
  else if(!floor)hint='前往电梯　·　'+Math.ceil(dist(me,{x:0,z:-4}))+' m'
  const calls=floor&&!solo&&g.pings?.length?g.pings.map(m=>m.name+'：'+m.text).join(' · '):''
- const keyline='WASD 移动　 拖动鼠标转向　 Shift 奔跑　 F 手电筒　 E 交互'+(floor&&!solo?'　 1/2 快捷消息':'')+'　 Esc 菜单'
+ const keyline='WASD 移动　 拖动鼠标转向　 Shift 奔跑　 F 手电筒　 E 交互'+(!floor?'　 B 装备库':(me.decoy?'　 Q 声诱':'')+(!solo?'　 1/2 快捷消息':''))+'　 Esc 菜单'
  const data={loc:(floor?(room!=null?'70'+(room+1)+' · '+names[room]:'平安大厦 · 7F'):'调查社 · 1F')+(solo?'':'　房间 '+g.code),
- goal:floor?(done?'返回电梯　'+ready+'/'+g.players.length+' 已集合':'拍照取证　'+g.found.length+' / 3　·　'+rem.map(j=>['前段','中段','尽头'][j>>1]).join(' ')):'电梯集合　'+ready+' / '+g.players.length,
- party:solo?'单人试玩':g.players.map(p=>(p.ready?'✓ ':'')+p.name+(p.held?'［求救］':p.hide!=null?'［藏］':'')).join(' · '),hint,danger,calls,keyline,use:button}
+ goal:floor?(done?'返回电梯　'+ready+'/'+g.players.length+' 已集合':'拍照取证　'+g.found.length+' / 3　·　'+rem.map(j=>['前段','中段','尽头'][j>>1]).join(' ')):'电梯集合　'+ready+' / '+g.players.length+(g.gear?.length?'　·　已配装备 '+g.gear.length:''),
+ party:solo?'单人试玩 · 经费 ￥'+(g.bank||0):g.players.map(p=>(p.ready?'✓ ':'')+p.name+(p.held?'［求救］':p.hide!=null?'［藏］':'')).join(' · '),
+ shopBtn:(touch?'':'B ')+'装备库 ￥'+(g.bank||0),hint,danger,calls,keyline,use:button}
  for(const [id,s] of Object.entries(data))if($(id).textContent!==s)$(id).textContent=s
  if(now>alertUntil)$('notice').textContent=''
  if(photoUntil&&now>photoUntil){show('snapshot',false);photoUntil=0}
