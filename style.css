@@ -86,3 +86,11 @@ small{font-size:14px;color:var(--cyan)}
 @media(max-height:540px) and (orientation:landscape){
  #mainmenu{font-size:1.74vh;width:66vh}nav{width:80%;gap:1.45em}nav button{font-size:2em;height:2.56em}#brand{margin-bottom:4em}footer{bottom:2vh;font-size:11px}
 }
+@media(max-aspect-ratio:3/4){
+ .cover{background-color:#060e19;background-size:100% 100%,100% 100%,auto 64%;background-repeat:no-repeat;background-position:center,center,96% 5vh;background-image:linear-gradient(0deg,#050d18 0% 31%,transparent 49%),linear-gradient(#030a15 4%,#06101ac9 14%,transparent 35%),url(nightshift.webp)}
+ #mainmenu{transform:none;top:0;left:0;width:100%;height:100%}
+ #brand{width:min(80vw,45vh);position:absolute;top:10.4%;left:8%;font-size:min(2.03vw,1.13vh)}
+ nav{position:absolute;bottom:10%;width:min(78vw,43vh);margin:0;left:50%;transform:translateX(-50%);gap:1.6vh}
+ nav button{height:6.25vh;font-size:clamp(15px,2.1vh,25px)}
+ #tools button{width:35px;height:35px}
+}

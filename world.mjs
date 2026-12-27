@@ -180,7 +180,7 @@ function batch(o){
 function build(floor){
  const o=new T.Scene(),w=floor?17.3:14,d=floor?21:10
  o.background=new T.Color(0x12202a);o.fog=new T.FogExp2(0x142536,.045)
- o.add(new T.HemisphereLight(0xc4e0ff,0x998377,1.27))
+ o.add(new T.HemisphereLight(0xb8d5ff,0x918076,floor?.69:1.04))
  sheet(o,0,0,0,w,d,surface('floor',w,d)).rotation.x=-Math.PI/2
  sheet(o,0,3.6,0,w,d,surface('ceiling',w,d)).rotation.x=Math.PI/2
  for(const s of [-1,1]){
@@ -188,6 +188,12 @@ function build(floor){
   sheet(o,w/2*s,1.8,0,d,3.6,surface('wall',d,3.6),-s*Math.PI/2)
  }
  lift(o,floor);if(floor)flats(o);else officeSet(o)
+ const blob=texture(64,64,c=>{
+  const g=c.createRadialGradient(32,32,3,32,32,32)
+  g.addColorStop(0,'#060916dd');g.addColorStop(.56,'#060916aa');g.addColorStop(1,'#06091600');c.fillStyle=g;c.fillRect(0,0,64,64)
+ })
+ const shadow=new T.MeshBasicMaterial({map:blob,transparent:true,depthWrite:false})
+ for(const [x,z,w,d] of floor?flat:office)if(w!==.18&&w!==6)sheet(o,x,.01,z,w*1.5+.75,d*1.5+.75,shadow).rotation.x=-Math.PI/2
  batch(o)
  return o
 }
@@ -211,11 +217,11 @@ export function world(canvas){
  const lobby=build(false),floor=build(true)
  const light=new T.SpotLight(0xffe2ab,19,12,.51,.59,1.42)
  cam.add(light,light.target);light.position.set(.12,-.1,0);light.target.position.set(0,0,-4)
- const held=group(cam,.225,-.186,-.37);held.rotation.x=.19;held.rotation.y=.15
- box(held,0,0,0,.095,.095,.33,0x263747);box(held,0,0,-.17,.135,.135,.12,0x536070)
+ const held=group(cam,.225,-.186,-.37);held.rotation.x=.19;held.rotation.y=.15;held.scale.setScalar(.76)
+ box(held,0,0,0,.095,.095,.33,0x263747);box(held,0,0,-.17,.135,.135,.12,0x384252)
  box(held,0,0,-.14,.138,.138,.027,0xeaa936);box(held,0,-.045,.055,.136,.12,.12,0xbf825d)
  box(held,0,.046,.01,.049,.014,.042,'#e6a446')
- const h=group(floor)
+ const h=group(floor),aura=bulb(floor,0,0,0,0x83ecf9,2,3)
  box(h,0,0,0,.78,.81,.61,'#cfefef');box(h,0,.43,0,.61,.15,.5,'#cfefef')
  for(const s of [-1,1]){box(h,s*.18,.07,.31,.094,.19,.04,'#152737');box(h,s*.42,-.04,0,.19,.21,.31,'#bde3e9')}
  for(let i=-1;i<=1;i++)box(h,i*.29,-.44,0,.2,.17,.59,'#cfefef')
@@ -231,15 +237,17 @@ export function world(canvas){
  function resize(){
   cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?83:70;cam.updateProjectionMatrix()
   const r=Math.min(1,960/innerWidth,680/innerHeight)
-  renderer.setSize(Math.round(innerWidth*r),Math.round(innerHeight*r),false);held.position.x=Math.min(.225,.22*cam.aspect)
+  renderer.setSize(Math.round(innerWidth*r),Math.round(innerHeight*r),false);held.position.x=Math.min(.247,.235*cam.aspect)
  }
  resize();window.addEventListener('resize',resize)
  function draw(g,me,pitch,t,moving,brightness){
   const scene=g.phase==='floor'?floor:lobby
   if(cam.parent!==scene)scene.add(cam)
   cam.position.set(me.x,1.54+(moving?.035*Math.sin(t*11):0),me.z)
-  cam.rotation.set(pitch,me.yaw,0,'YXZ');light.visible=me.lit;held.position.y=-.19+.004*Math.sin(t*3)
+  cam.rotation.set(pitch,me.yaw,0,'YXZ');light.visible=me.lit;held.position.y=(cam.aspect<.8?-.253:-.214)+.004*Math.sin(t*3)
   h.visible=g.ghost.hidden<=0;h.position.set(g.ghost.x,1.32+Math.sin(t*3)*.16,g.ghost.z);h.rotation.y=Math.atan2(me.x-h.position.x,me.z-h.position.z)
+  aura.position.copy(h.position);aura.visible=h.visible
+  floor.children[0].intensity=.69-(h.visible&&dist(g.ghost,me)<5?.22*(1+Math.sin(4*t)):0)
   let closest=9;glow.visible=false
   for(const i of rooms){
    const a=things[i];a.visible=g.tasks.includes(i)&&!g.found.includes(i)

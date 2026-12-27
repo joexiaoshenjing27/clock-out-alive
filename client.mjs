@@ -138,7 +138,7 @@ function receive(c,msg){
  if(me&&phase===msg.g.phase&&dist(player,me)<2.4){player.x=me.x;player.z=me.z;player.lit=me.lit}
  const count=g?.players.length
  g=msg.g;me=player;changes(found,slow)
- if(count&&count!==g.players.length&&phase==='lobby')notice(count<g.players.length?'队友已离开':'有队友离开了',1.4)
+ if(count&&count!==g.players.length&&phase!=='pay')notice(count<g.players.length?'有队友加入了':'有队友离开了',1.4)
 }
 function connect(hello){
  solo=false
@@ -153,7 +153,7 @@ function connect(hello){
     if(!resp.ok)throw Error()
     receive(c,await resp.json())
    }catch{if(conn===c)fail('联机服务暂时无法连接，请重试，或先选择单人试玩。');return}
-   await new Promise(r=>setTimeout(r,85))
+  await new Promise(r=>setTimeout(r,85))
   }
  }
  try{
@@ -233,6 +233,7 @@ function hud(){
  for(const [id,s] of Object.entries(data))if($(id).textContent!==s)$(id).textContent=s
  if(now>alertUntil)$('notice').textContent=''
 }
+let nextWhisper=0
 function update(dt){
  now+=dt;music()
  if(!g||phase==='pay')return
@@ -253,6 +254,15 @@ function update(dt){
    if(now>steps){tone(95,.14,.1,'triangle',0,42);steps=now+(run?.29:.45)}
   }
   if(solo){const slow=me.slow;tick(g,dt);changes(g.found.length,slow)}
+  if(phase==='floor'&&now>nextWhisper){
+   if(dist(me,g.ghost)<6&&!g.ghost.hidden){
+    tone(240,.58,.09,'sine',0,395);tone(380,.64,.06,'sine',.28,218)
+    nextWhisper=now+3
+   }else if(g.tasks.some(i=>!g.found.includes(i)&&dist(me,target(i))<4)){
+    tone(765,.37,.05);tone(830,.58,.04,'sine',.22)
+    nextWhisper=now+2
+   }
+  }
  }
  hud()
  draw(g,me,pitch,now,moving,brightness)
