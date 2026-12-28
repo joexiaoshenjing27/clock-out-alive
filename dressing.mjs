@@ -3,9 +3,16 @@ import {roomZ,side,tableX,rooms,names,clamp} from './rules.mjs'
 import {shelters} from './night.mjs'
 
 // Local space in each flat: doorway at (0,0), window at (0,-6).
-export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
+export function furnish(o,{box,sheet,group,texture,sign,stencil,picture,batch}){
  const cyan='#98edeb',cream='#ffe4a6',red='#ff493a',ink=0x1a2129,brass=0xbf8442,oak=0x7a4b2f
  const accents=['#ffa74f','#6ed4e0','#8cf9b0','#ff6855','#66e4ab','#ffaf77']
+ const slitIcon=new T.MeshLambertMaterial({map:texture(96,48,(c,w,h)=>{
+  c.fillStyle='#1d2428';c.fillRect(0,0,w,h)
+  c.strokeStyle='#63757a';c.lineWidth=2;c.strokeRect(3,3,w-6,h-6)
+  c.fillStyle='#0a0e11';for(let y=10;y<=34;y+=8)c.fillRect(12,y,w-24,4)
+  c.fillStyle='#8fb8b0';c.beginPath();c.arc(w/2,h/2,4.5,0,Math.PI*2);c.fill()
+  for(let i=0;i<90;i++){c.fillStyle='#00000033';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
+ })})
  const cast=texture(128,128,(c,w,h)=>{
   let g=c.createRadialGradient(64,64,0,64,64,64)
   g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffffff66');g.addColorStop(1,'#ffffff00')
@@ -91,9 +98,8 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
   let a=group(m)
   const col=accents[i],tx=tableX[i]
   const b=(...p)=>box(a,...p)
-  // Number plates on the jamb remain legible at eye level from the corridor.
-  sheet(a,-1.61,1.82,.119,.68,.33,sign('70'+(i+1),'#251f21',col,128))
-  sheet(a,0,2.94,.116,2.19,.46,sign('70'+(i+1)+'  '+names[i],'#0d1e25',col,320))
+  // Hand-stenciled room number painted directly on the concrete wall (non-glowing).
+  sheet(a,-1.56,1.82,.115,.62,.3,stencil('70'+(i+1),'#9c9482',128))
   b(1.56,1.78,.16,.46,.73,.16,0x283038);b(1.56,1.94,.25,.32,.19,.035,0x101618)
   for(let j=0;j<3;j++)b(1.56,1.52+j*.075,.25,.27,.024,.037,0x74746b)
   b(1.57,1.79,.25,.05,.05,.04,col)
@@ -115,7 +121,7 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
   const interior=group(m)
   sections.push(interior)
   a=group(interior)
-  // Same white-and-blue staff badge at eye level in every shelter.
+  // Physical non-glowing dark-iron eye-slit tag on every hideout.
   const closet=group(a,2.49,0,-1.07);closet.rotation.y=-Math.PI/2
   const c=(...v)=>box(closet,...v),paint=[0x48616c,0x704126,0x344851,0x542931,0x365748,0x80432d][i]
   const height=[2.18,2.68,1.34,2.61,2.36,2.12][i]
@@ -147,8 +153,8 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
    }
   }
   const badge=i===2?1.18:1.4
-  c(0,badge,.805,1.03,.37,.06,'#d1eeeb')
-  sheet(closet,0,badge,.84,.97,.31,sign('躲藏  '+shelters[i],'#13506f','#e0ffff',233))
+  c(0,badge,.795,.46,.24,.04,0x1a2024)
+  sheet(closet,0,badge,.82,.42,.2,slitIcon)
   // Separate materials and light falloff per interior.
   const rug=texture(128,90,(c,w,h)=>{
    c.fillStyle=['#784334','#34485b','#26403e','#69302b','#2c5746','#8a573e'][i];c.fillRect(0,0,w,h)
@@ -203,7 +209,7 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
     for(let j=0;j<3;j++)monitor(a,n*2.69,.52+j*.86,-5.47,0,1.05)
    }
    batch(hands);batch(stopped)
-   recording=sheet(a,0,2.98,-5.69,1.71,.35,sign('錄影中  02:17','#101c16','#6ed48d'))
+   recording=sheet(a,0,2.98,-5.69,1.71,.35,sign('REC 02:17','#101c16','#6ed48d',256,true))
   }else if(i===3){
    counter(-2.72,.85,3.18,0x4a3d31);counter(2.77,1.93,3.04,ink)
    print(a,2,-3.27,2.1,-3.3,1.94,Math.PI/2)
@@ -213,7 +219,7 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
     b(-2.68+.2*Math.sin(j*1.3),1.12,-2.53-.197*j,.089,.07,.13,j%4?0xcfd6d3:0xaa3425)
     for(let k=0;k<4;k++)b(2.219,.33+k*.44,-2.31-j*.21,.05,.11,.14,(j+k)%5?0x464946:red)
    }
-   broadcast=sheet(a,0,2.96,-5.62,1.95,.42,sign('ON  AIR','#421212','#e06c58'))
+   broadcast=sheet(a,0,2.96,-5.62,1.95,.42,sign('ON AIR','#421212','#e06c58',256,true))
    for(const s of [-1,1]){b(s*2.57,1.12,-5.64,.81,2.24,.5,ink);for(const y of [.66,1.59])b(s*2.57,y,-5.36,.62,.64,.09,0x51535d)}
   }else if(i===4){
    for(const n of [-1,1]){
@@ -257,7 +263,6 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
   }
  }
  for(const z of [-3.5,3.5]){
-  sheet(path,0,2.85,z+.016,1.66,.37,sign(z>0?'703 - 706  ↑':'705 - 706  ↑','#0b211d','#6bc4a0',229))
   for(let k=0;k<6;k++){
    const s=k%2?1:-1
    box(path,s*(1.75+.42*Math.sin(k*22)),.036,z+Math.sin(k*7)*.85,.29,.012,.42,k%2?0x9b9786:0x807052,k)
@@ -267,8 +272,7 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
   box(path,s*1.94,1.75,-10.34,.17,3.5,.19,0x542c22)
   for(let j=0;j<4;j++)box(path,s*1.94,.42+j*.78,-10.34,.22,.09,.25,ink)
  }
- sheet(path,0,2.98,-10.38,2.25,.47,sign('平 安 大 廈','#3b1214','#e3523f'))
- pool(path,0,2.85,-10.16,3.8,1.9,red,.32)
+ pool(path,0,2.85,-10.16,3.8,1.9,red,.28)
  batch(path)
  const shade=group(o)
  box(shade,0,2.04,0,.36,.52,.3,'#05080d')
@@ -292,8 +296,8 @@ export function furnish(o,{box,sheet,group,texture,sign,picture,batch}){
   }
   switchboard.visible=g.found.includes(0)
   stopped.visible=g.found.includes(1);hands.visible=!stopped.visible
-  recording.material=g.found.includes(2)?sign('多出一人','#481010','#ff6e5a'):sign('錄影中  02:17','#101c16','#6ed48d')
-  broadcast.material=g.found.includes(3)?sign('明日尋人','#4a1212','#ff9e68'):sign('ON  AIR','#421212','#e06c58')
+  recording.material=g.found.includes(2)?sign('多出一人','#481010','#ff6e5a',256,true):sign('REC 02:17','#101c16','#6ed48d',256,true)
+  broadcast.material=g.found.includes(3)?sign('明日尋人','#4a1212','#ff9e68',256,true):sign('ON AIR','#421212','#e06c58',256,true)
   bear.rotation.y=g.found.includes(5)?-1.18:0
   for(const [i,map] of drops.entries())map.offset.y=(map.offset.y+dt*(i===4&&g.found.includes(4)?-.56:.56))%1
   for(const m of dials)m.rotation.z=stopped.visible?0:.28*Math.sin(t*3.13)

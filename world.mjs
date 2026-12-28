@@ -70,16 +70,29 @@ function surface(type,w,h){
  t.repeat.set(w/3.6,h/3.6)
  const m=new T.MeshLambertMaterial({map:t});textures.set(key,m);return m
 }
-function sign(text,bg='#0a1319',fg='#d9a84e',width=256){
- const key=text+bg+fg+width
+function sign(text,bg='#161a1d',fg='#9e9582',width=256,lit=false){
+ const key=text+bg+fg+width+(lit?1:0)
  if(!textures.has(key)){
   const map=texture(width,64,(c,w,h)=>{
    c.fillStyle=bg;c.fillRect(0,0,w,h)
-   for(let i=0;i<260;i++){c.fillStyle=i%2?'#00000026':'#ffffff09';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
+   for(let i=0;i<260;i++){c.fillStyle=i%2?'#00000033':'#ffffff08';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
    c.strokeStyle=fg;c.lineWidth=2;c.strokeRect(3,3,w-6,h-6)
-   c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='900 36px sans-serif';c.fillText(text,w/2,h*.54,w-14)
+   c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='900 34px sans-serif';c.fillText(text,w/2,h*.54,w-14)
   })
-  textures.set(key,new T.MeshBasicMaterial({map}))
+  textures.set(key,lit?new T.MeshBasicMaterial({map}):new T.MeshLambertMaterial({map}))
+ }
+ return textures.get(key)
+}
+function stencil(text,fg='#8c8575',width=128){
+ const key='st:'+text+fg+width
+ if(!textures.has(key)){
+  const map=texture(width,64,(c,w,h)=>{
+   c.clearRect(0,0,w,h)
+   c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='900 42px monospace';c.fillText(text,w/2,h*.54,w-8)
+   c.globalCompositeOperation='destination-out'
+   for(let i=0;i<180;i++)c.fillRect(Math.random()*w,Math.random()*h,2,2)
+  })
+  textures.set(key,new T.MeshLambertMaterial({map,transparent:true,depthWrite:false}))
  }
  return textures.get(key)
 }
@@ -133,7 +146,7 @@ function lift(o,floor){
  }
  box(a,0,2.82,.13,3.5,.18,.26,0x1b242f)
  box(a,0,2.74,.22,2.95,.045,.1,'#c79d4e')
- sheet(a,0,3.14,.1,1.93,.41,sign(floor?'1F   ▼   撤離':'7F   ▲   出勤'))
+ sheet(a,0,3.14,.1,.92,.36,sign(floor?'1F ▼':'7F ▲','#1a100c','#d9843b',128,true))
  box(a,1.99,1.36,.05,.28,.68,.1,0x1c2228);box(a,1.99,1.44,.13,.16,.16,.04,'#d95826')
  for(let j=-7;j<=7;j++)box(a,j*.22,.013,2,.21,.021,.16,j%2?0xa8792c:0x191b20)
  bulb(a,0,2.3,1,0xd68438,3.2,4.5)
@@ -152,12 +165,12 @@ function poster(o,x,z,ry){
 function officeSet(o){
  windowAt(o,-6.97,-2,Math.PI/2);windowAt(o,6.97,1.5,-Math.PI/2);windowAt(o,0,4.96,Math.PI)
  poster(o,-4.1,-4.86,0);sheet(o,-4.1,2.85,-4.78,2.3,.43,sign('夜 班 公 告'))
- sheet(o,4.12,2.2,-4.92,2.55,.68,sign('平安調查社','#10292d','#87cfc0'))
+ sheet(o,4.12,2.2,-4.92,2.55,.68,sign('平安調查社','#142426','#8c9e98'))
  const [x,z,w,d]=office[0]
  box(o,x,.82,z,w,.14,d,0x85582e)
  for(const s of [-1,1])box(o,x+s*1.41,.38,z,.52,.77,.95,0x423229)
  box(o,-4.7,1.26,z,.94,.74,.64,0x998e75);box(o,-4.7,1.27,z+.33,.79,.58,.05,0x0c1e22)
- sheet(o,-4.7,1.27,z+.36,.69,.44,sign('02:17','#0b2126','#52c7a4',132))
+ sheet(o,-4.7,1.27,z+.36,.69,.44,sign('02:17','#0b2126','#52c7a4',132,true))
  box(o,-4.7,.93,z+.39,.88,.07,.25,0x918971)
  for(let i=0;i<6;i++)box(o,-3.2,.91+i*.065,z,.65,.064,.47,i%2?0x9e9d79:0x784234,i*.14)
  for(const s of [-1,1])box(o,4.75,.56,1.7+s*1.77,1.2,.88,.4,0x6e2e20)
@@ -171,7 +184,7 @@ function officeSet(o){
   box(o,-5.66,1.34,1.25+j,.05,.35,.06,0x1d2526)
  }
  box(o,5.75,1.23,-3.9,1.5,2.46,1.3,0x7d291e)
- sheet(o,5.75,2.17,-3.24,1.3,.33,sign('冰 凍 飲 料','#6e1b16','#e8d59b'))
+ sheet(o,5.75,2.17,-3.24,1.3,.33,sign('冰 凍 飲 料','#5c1a16','#c4b587'))
  box(o,5.75,1.53,-3.2,1.28,.82,.06,0x1c2632)
  for(let j=0;j<2;j++)for(let i=0;i<6;i++)box(o,5.25+i*.2,1.34+j*.37,-3.14,.13,.29,.12,['#6e9ea1','#a84e2b','#b8984c'][i%3])
  box(o,5.75,.39,-3.23,1.08,.31,.08,0x181820)
@@ -195,7 +208,6 @@ function flats(o){
  }
  windowAt(o,0,-10.46,0)
  for(let i=0;i<3;i++)box(o,1.85+i*.19,3.33,0,.12,.12,21,0x543223)
- for(const z of [-3.5,3.5]){sheet(o,0,2.85,z,1.66,.37,sign('升降機  ↑','#0b241e','#6ec9a4',196),Math.PI);box(o,0,3.24,z,.05,.68,.05,0x101c1e)}
 }
 function item(a,i){
  const b=(...args)=>box(a,...args)
@@ -263,7 +275,8 @@ export function world(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})
  const cam=new T.PerspectiveCamera(70,1,.04,40)
  const lobby=build(false),floor=build(true)
- const dress=furnish(floor,{box,group,sheet,texture,sign,picture,batch})
+ const dress=furnish(floor,{box,group,sheet,texture,sign,stencil,picture,batch})
+ const liftGlow=bulb(floor,0,2.4,9.6,0x6bd4a2,0,7)
  const light=new T.SpotLight(0xffd996,16.5,11.5,.46,.74,1.4)
  cam.add(light,light.target);light.position.set(.12,-.1,0);light.target.position.set(0,0,-4)
  const held=group(cam,.225,-.186,-.37);held.rotation.x=.19;held.rotation.y=.15;held.scale.setScalar(.76)
@@ -385,6 +398,7 @@ export function world(canvas){
   hallLight.position.set(inside?side(ri)*5.82:0,2.63,inside?roomZ(ri):clamp(me.z,-7,9))
   hallLight.color.setHex(inside?roomColors[ri]:0x5da19b).lerp(alarmColor,alarm)
   hallLight.intensity=((inside?2.5:economy?2.4:.75)*(1-dip*.78)+alarm*1.4)*flick
+  liftGlow.intensity=g.found.length===3?3.2+1.4*Math.sin(t*3.2):0
   aura.position.set(h.position.x+.45*Math.cos(h.rotation.y)+.54*Math.sin(h.rotation.y),.69,h.position.z+.54*Math.cos(h.rotation.y)-.45*Math.sin(h.rotation.y));aura.visible=!economy&&h.visible
   floor.children[0].intensity=Math.max(.1,(economy?.28:.21)+storm*.24-dip*.14-(!calm?nearGuard*.09*(1+.4*Math.sin(4*t)):0))
   let closest=9;glow.visible=false
