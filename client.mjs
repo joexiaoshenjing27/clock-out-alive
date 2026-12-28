@@ -1,6 +1,6 @@
 import {decorate,icon} from './pixels.mjs'
 import {world} from './world.mjs'
-import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers,titleFor,shop} from './rules.mjs'
+import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers,titleFor,shop,archives} from './rules.mjs'
 import {soundscape} from './soundscape.mjs'
 import {shelters,nearHide,rescueTarget,exitSpot} from './night.mjs'
 const $=id=>document.getElementById(id),show=(id,v=true)=>$(id).hidden=!v
@@ -12,6 +12,8 @@ let now=0,last=performance.now(),activeModal='',raf
 let ambient,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,photos=[],photoUntil=0,lastPing=-1,lastMimic=-30
 const loadBank=()=>{try{return Math.max(0,Number(localStorage.getItem('coa_bank'))||0)}catch{return 0}}
 const saveBank=v=>{try{localStorage.setItem('coa_bank',String(Math.max(0,Math.floor(v||0))))}catch{}}
+const loadSolved=()=>{try{return Math.max(0,Number(localStorage.getItem('coa_solved'))||0)}catch{return 0}}
+const saveSolved=v=>{try{localStorage.setItem('coa_solved',String(Math.max(0,Math.floor(v||0))))}catch{}}
 function tone(hz,len,amp=.12,type='sine',offset=0,to=hz){
  if(!audio||muted)return
  const o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime+offset
@@ -109,7 +111,7 @@ function roomForm(create){
 $('create').onclick=()=>roomForm(true);$('join').onclick=()=>roomForm(false)
 $('single').onclick=()=>{
  if(!init())return
- solo=true;g=game();g.bank=loadBank();join(g,'solo',nickname);me=g.players[0];switchPhase()
+ solo=true;g=game();g.bank=loadBank();g.solved=loadSolved();join(g,'solo',nickname);me=g.players[0];switchPhase()
 }
 function buyItem(id){
  if(!g||phase!=='lobby')return
@@ -131,12 +133,57 @@ function openShop(){
 }
 $('shopBtn').onclick=openShop
 function notice(s,seconds=2.2){$('notice').textContent=s;alertUntil=now+seconds}
+function clueListHtml(){
+ const list=g.found.map(i=>g.clues?.[i]).filter(Boolean)
+ if(!list.length)return ''
+ return '<div class="clue-list">'+list.map(c=>'<div class="clue-row '+c.kind+'"><i>'+(c.kind==='x'?'✕':'●')+'</i><span>'+c.tag+'</span></div>').join('')+'</div>'
+}
 function evidence(i){
  const fx=$('flashfx');fx.classList.remove('snap');void fx.offsetWidth;fx.classList.add('snap')
  const pic=draw.photograph(i),paper=document.createElement('figure'),cap=document.createElement('figcaption')
- paper.className='film';cap.textContent='70'+(i+1)
+ paper.className='film'
+ const clue=g.clues?.[i]
+ cap.innerHTML='70'+(i+1)+(clue?'<small class="'+clue.kind+'">'+(clue.kind==='x'?'✕ ':'● ')+clue.tag+'</small>':'')
  paper.append(pic,cap);photos.push(paper)
- $('snapshot').replaceChildren(paper);photoUntil=now+2.6;show('snapshot')
+ $('snapshot').replaceChildren(paper);photoUntil=now+3.2;show('snapshot')
+}
+function accuse(roomIdx){
+ if(!g||phase!=='pay'||g.verdict!=null)return
+ const intent={accuse:roomIdx}
+ if(solo){
+  action(g,me,intent);saveBank(g.bank);saveSolved(g.solved)
+  if(g.verdict?.right){ding();tone(1050,.85,.14,'triangle',.22)}
+  else tone(155,.55,.15,'sawtooth',0,92)
+  renderPay()
+ }else if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(intent)))
+ else if(conn)conn.act=intent
+}
+function renderPay(){
+ const s=Math.floor(g.time),solved=Math.min(archives.length,g.solved||0)
+ const parts=['<div class="case-meta"><span>'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'</span><span>卷宗 '+solved+'/'+archives.length+'</span></div>']
+ const clues=clueListHtml()
+ if(clues)parts.push(clues)
+ if(g.verdict==null&&g.tasks?.length){
+  parts.push('<div class="accuse-box"><div class="accuse-title">指認鎖門者</div><div class="accuse-row">'+g.tasks.map(i=>'<button type="button" data-accuse="'+i+'">70'+(i+1)+'</button>').join('')+'</div></div>')
+ }else if(g.verdict){
+  if(g.verdict.right){
+   const note=archives[Math.min(archives.length-1,Math.max(0,(g.solved||1)-1))]
+   parts.push('<div class="verdict ok">檔案已封存 · 70'+(g.verdict.truth+1)+'<b>+￥200</b></div><div class="archive-note">'+note+'</div>')
+  }else{
+   parts.push('<div class="verdict bad">誤判 · 真兇 70'+(g.verdict.truth+1)+'<span>仍在 7F</span></div>')
+  }
+ }
+ parts.push('<div class="row">合計<b>￥'+g.pay+'</b></div><div class="row">經費<span>￥'+(g.bank||0)+'</span></div>')
+ $('report').innerHTML=parts.join('')
+ const album=document.createElement('div');album.className='album';album.append(...photos);$('report').firstElementChild.after(album)
+ for(const b of $('report').querySelectorAll('[data-accuse]'))b.onclick=()=>accuse(Number(b.dataset.accuse))
+ for(const p of g.players){
+  const row=document.createElement('div');row.className='row'
+  const who=document.createElement('div');who.textContent=p.name
+  const tag=titleFor(p)
+  if(tag){const em=document.createElement('em');em.className='badge';em.textContent=tag;who.append(em)}
+  const n=document.createElement('span');n.textContent=p.count?p.count+'/3':'';row.append(who,n);$('report').append(row)
+ }
 }
 function switchPhase(){
  show('snapshot',false);photoUntil=0;lastPing=-1;lastMimic=-30;$('notice').textContent='';alertUntil=0
@@ -148,25 +195,21 @@ function switchPhase(){
  }else{
   transit=0;show('transit',false)
   if(phase==='pay'){
-   if(solo)saveBank(g.bank)
+   if(solo){saveBank(g.bank);saveSolved(g.solved)}
    ding();tone(1050,1,.15,'triangle',.4)
    if(document.pointerLockElement)document.exitPointerLock()
-   const s=Math.floor(g.time)
-   $('report').innerHTML='<p>'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'</p><div class="row">合計<b>￥'+g.pay+'</b></div><div class="row">經費<span>￥'+(g.bank||0)+'</span></div>'
-   const album=document.createElement('div');album.className='album';album.append(...photos);$('report').firstElementChild.after(album)
-   for(const p of g.players){
-    const row=document.createElement('div');row.className='row'
-    const who=document.createElement('div');who.textContent=p.name
-    const tag=titleFor(p)
-    if(tag){const em=document.createElement('em');em.className='badge';em.textContent=tag;who.append(em)}
-    const n=document.createElement('span');n.textContent=p.count?p.count+'/3':'';row.append(who,n);$('report').append(row)
-   }
+   renderPay()
   }
  }
 }
-function changes(found,held){
+function changes(found,held,hadVerdict=false){
  if(g.phase!==phase){switchPhase();return}
  if(activeModal==='shop')openShop()
+ if(phase==='pay'&&!hadVerdict&&g.verdict){
+  if(g.verdict.right){ding();tone(1050,.85,.14,'triangle',.22)}
+  else tone(155,.55,.15,'sawtooth',0,92)
+  renderPay()
+ }
  if(g.found.length>found){
   for(const i of g.found.slice(found))evidence(i)
  }
@@ -199,14 +242,14 @@ function receive(c,msg){
  c.id=msg.id||c.id;c.token=msg.token||c.token;c.code=msg.g?.code||c.code
  const player=msg.g.players.find(p=>p.id===c.id)
  if(!player)return fail('已離開房間')
- const found=g?.found.length||0,held=me?.held||0
+ const found=g?.found.length||0,held=me?.held||0,hadVerdict=!!g?.verdict
  if(me&&phase===msg.g.phase&&me.serial===player.serial&&player.hide==null&&!player.held&&dist(player,me)<2.4){
   const smooth={...player};walk(smooth,me.x-player.x,me.z-player.z,phase==='floor',msg.g.doors)
   if(dist(smooth,me)<.15){player.x=me.x;player.z=me.z}
   player.lit=me.lit
  }
  const count=g?.players.length
- g=msg.g;me=player;changes(found,held)
+ g=msg.g;me=player;changes(found,held,hadVerdict)
  if(count&&count!==g.players.length&&phase!=='pay')notice(count<g.players.length?'隊友加入':'隊友離開',1.4)
 }
 function connect(hello){
@@ -324,10 +367,11 @@ function renderBoard(floor,done,ready){
  const key=phase+':'+g.found.join(',')+':'+g.tasks.join(',')+':'+ready+':'+g.players.length+':'+(me.decoy||0)
  if(key===lastBoard)return
  lastBoard=key
+ const elim=new Set(g.found.map(i=>g.clues?.[i]).filter(c=>c?.kind==='x').map(c=>c.room))
  const cell=i=>{
   const pair=i>>1,taskInPair=g.tasks.find(t=>(t>>1)===pair)
   const isDone=g.found.includes(taskInPair)
-  const cls=floor?(isDone?'done':taskInPair!=null?'hot':''):''
+  const cls=floor?[isDone?'done':taskInPair!=null?'hot':'',elim.has(i)?'elim':''].filter(Boolean).join(' '):''
   return '<div class="clip-room '+cls+'">70'+(i+1)+'</div>'
  }
  const mapHtml=floor?[
@@ -339,8 +383,9 @@ function renderBoard(floor,done,ready){
   '</div>'
  ].join(''):'<div class="clip-map"><div class="clip-lift go">'+icon('lift')+'<span>7F '+ready+'/'+g.players.length+'</span></div></div>'
  $('board').innerHTML=[
-  '<div class="clip-head"><span>7F</span><span>'+g.found.length+'/3</span></div>',
+  '<div class="clip-head"><span>7F · 02:17</span><span>'+g.found.length+'/3</span></div>',
   mapHtml,
+  floor?clueListHtml():'',
   '<div class="clip-keys">',
   '<span><kbd>E</kbd>'+icon('cam')+icon('hide')+icon('gate')+'</span>',
   '<span><kbd>F</kbd>'+icon('torch')+'</span>',

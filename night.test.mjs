@@ -98,13 +98,13 @@ test('settlement titles track rescues, effective hides and stuns without changin
  const [g,h,p,q,r]=start(3)
  g.doors[0]=true;stand(p,0);Object.assign(h,{mode:'patrol',x:0,z:roomZ(0),yaw:Math.PI})
  action(g,p,{hide:0});tick(g,.5)
- assert.equal(p.hides,1);assert.equal(titleFor(p),'櫃中常客')
+ assert.equal(p.hides,1);assert.equal(titleFor(p),'門縫生還')
  Object.assign(q,{x:0,z:0,held:6});Object.assign(r,{x:1,z:0})
  action(g,r,{rescue:q.id});tick(g,1.6)
- assert.equal(r.rescues,1);assert.equal(titleFor(r),'臨時保安')
+ assert.equal(r.rescues,1);assert.equal(titleFor(r),'守夜人')
  Object.assign(h,{x:0,z:-3,yaw:0,cool:0,stun:0,mode:'patrol'})
  Object.assign(q,{x:0,z:0,lit:true,yaw:0,held:0,immune:0})
- tick(g,.67);assert.equal(q.stuns,1);assert.equal(titleFor(q),'強光衛士')
+ tick(g,.67);assert.equal(q.stuns,1);assert.equal(titleFor(q),'強光驅影')
  g.found=g.tasks.slice()
  p.hide=null;p.z=q.z=r.z=9;p.x=0;q.x=.6;r.x=-.6
  action(g,p);action(g,q);action(g,r)
@@ -152,6 +152,38 @@ test('mimic teammate spawns after 18s and dissolves with noise and event on clos
  Object.assign(p,{x:mx,z:mz+1.2,lit:false})
  tick(g,.1)
  assert.equal(g.mimic,null);assert.ok(g.mimicEvent>0);assert.equal(h.mode,'listen')
+})
+test('deduction storyline generates 2 alibis + 1 hit clue, rewards right accusation and preserves solved count',()=>{
+ const [g,,p]=start(1)
+ assert.equal(g.tasks.length,3)
+ assert.ok(g.tasks.includes(g.culprit))
+ const clueList=g.tasks.map(i=>g.clues[i])
+ assert.equal(clueList.filter(c=>c.kind==='x').length,2)
+ assert.equal(clueList.filter(c=>c.kind==='hit').length,1)
+ const elim=clueList.filter(c=>c.kind==='x').map(c=>c.room)
+ assert.ok(!elim.includes(g.culprit))
+ // Extract to pay screen
+ g.found=g.tasks.slice();p.x=0;p.z=9;action(g,p)
+ assert.equal(g.phase,'pay');assert.equal(g.verdict,null)
+ const baseBank=g.bank
+ // Correct accusation awards +200 and increments solved
+ action(g,p,{accuse:g.culprit})
+ assert.equal(g.verdict.right,true);assert.equal(g.verdict.truth,g.culprit)
+ assert.equal(g.bank,baseBank+200);assert.equal(g.solved,1)
+ // Second accusation in same round is ignored
+ action(g,p,{accuse:elim[0]})
+ assert.equal(g.verdict.right,true);assert.equal(g.solved,1)
+ // Replay resets verdict & clues but preserves solved count
+ action(g,p)
+ assert.equal(g.phase,'lobby');assert.equal(g.verdict,null);assert.equal(g.solved,1)
+ // Round 2: wrong accusation gives no bonus and reveals truth
+ p.ready=true;next(g)
+ const wrongRoom=g.tasks.find(i=>i!==g.culprit)
+ g.found=g.tasks.slice();p.x=0;p.z=9;action(g,p)
+ const bankBeforeWrong=g.bank
+ action(g,p,{accuse:wrongRoom})
+ assert.equal(g.verdict.right,false);assert.equal(g.verdict.truth,g.culprit)
+ assert.equal(g.bank,bankBeforeWrong);assert.equal(g.solved,1)
 })
 test('cloudflare worker modules import cleanly',async()=>{
  const mod=await import('./worker/index.mjs')

@@ -42,32 +42,59 @@ export const shop=[
  {id:'shoes',name:'軟底膠鞋',cost:180,desc:'奔跑聲距減半'},
  {id:'decoy',name:'發條聲誘',cost:150,desc:'按 Q 放鬧鐘引開查夜人'}
 ]
+export const archives=[
+ '1984.07.14 · 02:17 七樓火警，鐵閘自內反鎖。',
+ '1987.07.11 · 老看更陳伯巡樓失蹤，提燈未熄。',
+ '1987.07.14 · 日期沒有動過。你仍在那一晚。'
+]
+const alibis=['通話中斷','鐘停 02:17','監控盲區','電台錄音','鐵窗焊死','衣櫃內鎖']
+const signs=['火油殘留','焦黑鎖匙','煙燻指印']
+export function makeClues(tasks,culprit){
+ const others=tasks.filter(i=>i!==culprit)
+ const s=culprit%2?'東側（雙號）':'西側（單號）'
+ const sec=['前段','中段','盡頭'][culprit>>1]
+ return {
+  [tasks[0]]:{kind:'x',room:others[0],tag:'70'+(others[0]+1)+' · '+alibis[others[0]]},
+  [tasks[1]]:{kind:'x',room:others[1],tag:'70'+(others[1]+1)+' · '+alibis[others[1]]},
+  [tasks[2]]:{kind:'hit',room:culprit,tag:signs[culprit%3]+' · '+sec+' '+s}
+ }
+}
 export function titleFor(p){
- if(p.rescues>0)return '臨時保安'
- if(p.hides>0)return '櫃中常客'
- if(p.stuns>0)return '強光衛士'
- if(p.count>=2)return '金牌攝影'
+ if(p.rescues>0)return '守夜人'
+ if(p.hides>0)return '門縫生還'
+ if(p.stuns>0)return '強光驅影'
+ if(p.count>=2)return '現場取證'
  return ''
 }
 const fresh=()=>({hide:null,held:0,immune:0,rescue:null,help:0,run:false,stepAt:0,serial:0,pingAt:-10,rescues:0,hides:0,stuns:0,hidMark:false,decoy:0})
-export function game(code=''){return {code,phase:'lobby',round:0,time:0,players:[],tasks:[],found:[],doors:[],pings:[],gear:[],bank:0,decoy:null,mimic:null,mimicAt:18,mimicCount:0,mimicEvent:-30,eventTime:-30,ghost:guard(),pay:0}}
+export function game(code=''){return {code,phase:'lobby',round:0,time:0,players:[],tasks:[],found:[],doors:[],pings:[],gear:[],bank:0,solved:0,culprit:null,clues:{},verdict:null,decoy:null,mimic:null,mimicAt:18,mimicCount:0,mimicEvent:-30,eventTime:-30,ghost:guard(),pay:0}}
 export function join(g,id,name){
  const slot=seats.findIndex((_,k)=>!g.players.some(p=>p.slot===k))
- g.players.push({id,name:name.trim().slice(0,12)||'調查員 0'+(slot+1),slot,x:seats[slot],z:3.25,yaw:0,lit:true,ready:false,count:0,...fresh()})
+ g.players.push({id,name:name.trim().slice(0,12)||'看更 0'+(slot+1),slot,x:seats[slot],z:3.25,yaw:0,lit:true,ready:false,count:0,...fresh()})
 }
 export function next(g){
  if(!g.players.length||g.phase==='pay'||!g.players.every(p=>p.ready))return
  if(g.phase==='lobby'){
-  g.phase='floor';g.round++;g.time=0;g.found=[];g.tasks=[];g.pings=[];g.decoy=null;g.mimic=null;g.mimicAt=18;g.mimicEvent=-30;g.ghost=guard();g.pay=0
+  g.phase='floor';g.round++;g.time=0;g.found=[];g.tasks=[];g.pings=[];g.verdict=null;g.decoy=null;g.mimic=null;g.mimicAt=18;g.mimicEvent=-30;g.ghost=guard();g.pay=0
   g.doors=[true,true,false,false,false,false];g.eventTime=-30
   for(let k=0;k<3;k++)g.tasks.push(k*2+Math.floor(Math.random()*2))
+  g.culprit=g.tasks[Math.floor(Math.random()*3)]
+  g.clues=makeClues(g.tasks,g.culprit)
   const hasDecoy=g.gear?.includes('decoy')?1:0
   for(const p of g.players)Object.assign(p,{x:seats[p.slot],z:9.4,ready:false,yaw:0,count:0,...fresh(),decoy:hasDecoy})
  }else{g.phase='pay';g.pay=300+g.found.length*60+g.players.length*20;g.bank=(g.bank||0)+g.pay}
 }
 export function action(g,p,intent){
  if(g.phase==='pay'){
-  g.phase='lobby';g.tasks=[];g.found=[];g.time=0;g.doors=[];g.pings=[];g.gear=[];g.decoy=null;g.mimic=null;g.mimicEvent=-30
+  if(intent?.accuse!=null){
+   if(g.verdict==null&&g.tasks.includes(intent.accuse)){
+    const right=intent.accuse===g.culprit
+    g.verdict={pick:intent.accuse,right,truth:g.culprit}
+    if(right){g.bank=(g.bank||0)+200;g.solved=(g.solved||0)+1}
+   }
+   return
+  }
+  g.phase='lobby';g.tasks=[];g.found=[];g.time=0;g.doors=[];g.pings=[];g.gear=[];g.verdict=null;g.culprit=null;g.clues={};g.decoy=null;g.mimic=null;g.mimicEvent=-30
   g.ghost=guard()
   for(const q of g.players)Object.assign(q,{ready:false,x:seats[q.slot],z:3.25,yaw:0,count:0,...fresh()})
   return
