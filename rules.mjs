@@ -67,6 +67,16 @@ export function makeClues(tasks,culprit){
   [tasks[2]]:{kind:'hit',room:culprit,tag:signs[culprit%3]+' · '+sec+' '+s}
  }
 }
+export function makeEvidence(culprit){
+ const others=rooms.filter(i=>i!==culprit)
+ for(let k=others.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[others[k],others[j]]=[others[j],others[k]]}
+ const ev=rooms.map(()=>({uv:false,emf:1,cold:false}))
+ ev[culprit]={uv:true,emf:5,cold:true}
+ // Two red-herring rooms with partial/weak signs so players must cross-check all 3 tools!
+ ev[others[0]]={uv:true,emf:3,cold:false}
+ ev[others[1]]={uv:false,emf:2,cold:true}
+ return ev
+}
 export function titleFor(p){
  if(p.rescues>0)return '守夜人'
  if(p.hides>0)return '門縫生還'
@@ -75,7 +85,7 @@ export function titleFor(p){
  return ''
 }
 const fresh=()=>({hide:null,held:0,immune:0,rescue:null,help:0,run:false,stepAt:0,serial:0,pingAt:-10,rescues:0,hides:0,stuns:0,hidMark:false,decoy:0})
-export function game(code=''){return {code,phase:'lobby',round:0,time:0,players:[],tasks:[],found:[],doors:[],pings:[],gear:[],bank:0,solved:0,culprit:null,clues:{},verdict:null,decoy:null,mimic:null,mimicAt:18,mimicCount:0,mimicEvent:-30,eventTime:-30,ghost:guard(),pay:0}}
+export function game(code=''){return {code,phase:'lobby',round:0,time:0,players:[],tasks:[],found:[],doors:[],pings:[],gear:[],bank:0,solved:0,culprit:null,clues:{},evidence:[],sealed:null,wrongSeals:[],sealAt:-30,verdict:null,decoy:null,mimic:null,mimicAt:18,mimicCount:0,mimicEvent:-30,eventTime:-30,ghost:guard(),pay:0}}
 export function join(g,id,name){
  const slot=seats.findIndex((_,k)=>!g.players.some(p=>p.slot===k))
  g.players.push({id,name:name.trim().slice(0,12)||'看更 0'+(slot+1),slot,x:seats[slot],z:3.25,yaw:0,lit:true,ready:false,count:0,...fresh()})
@@ -83,11 +93,12 @@ export function join(g,id,name){
 export function next(g){
  if(!g.players.length||g.phase==='pay'||!g.players.every(p=>p.ready))return
  if(g.phase==='lobby'){
-  g.phase='floor';g.round++;g.time=0;g.found=[];g.tasks=[];g.pings=[];g.verdict=null;g.decoy=null;g.mimic=null;g.mimicAt=18;g.mimicEvent=-30;g.ghost=guard();g.pay=0
+  g.phase='floor';g.round++;g.time=0;g.found=[];g.tasks=[];g.pings=[];g.verdict=null;g.sealed=null;g.wrongSeals=[];g.sealAt=-30;g.decoy=null;g.mimic=null;g.mimicAt=18;g.mimicEvent=-30;g.ghost=guard();g.pay=0
   g.doors=[true,true,false,false,false,false];g.eventTime=-30
   for(let k=0;k<3;k++)g.tasks.push(k*2+Math.floor(Math.random()*2))
   g.culprit=g.tasks[Math.floor(Math.random()*3)]
   g.clues=makeClues(g.tasks,g.culprit)
+  g.evidence=makeEvidence(g.culprit)
   const hasDecoy=g.gear?.includes('decoy')?1:0
   for(const p of g.players)Object.assign(p,{x:seats[p.slot],z:9.4,ready:false,yaw:0,count:0,...fresh(),decoy:hasDecoy})
  }else{g.phase='pay';g.pay=300+g.found.length*60+g.players.length*20;g.bank=(g.bank||0)+g.pay}
@@ -102,7 +113,7 @@ export function action(g,p,intent){
    }
    return
   }
-  g.phase='lobby';g.tasks=[];g.found=[];g.time=0;g.doors=[];g.pings=[];g.gear=[];g.verdict=null;g.culprit=null;g.clues={};g.decoy=null;g.mimic=null;g.mimicEvent=-30
+  g.phase='lobby';g.tasks=[];g.found=[];g.time=0;g.doors=[];g.pings=[];g.gear=[];g.verdict=null;g.culprit=null;g.clues={};g.evidence=[];g.sealed=null;g.wrongSeals=[];g.sealAt=-30;g.decoy=null;g.mimic=null;g.mimicEvent=-30
   g.ghost=guard()
   for(const q of g.players)Object.assign(q,{ready:false,x:seats[q.slot],z:3.25,yaw:0,count:0,...fresh()})
   return
@@ -128,6 +139,22 @@ export function action(g,p,intent){
   }
   return
  }
+ if(g.phase==='floor'&&intent?.seal!=null){
+  const r=Number(intent.seal)
+  if(!p.held&&p.hide==null&&g.sealed==null&&Number.isInteger(r)&&r>=0&&r<6&&!g.wrongSeals.includes(r)&&(insideRoom(p,r)||nearDoor(p,g)===r)){
+   g.eventTime=g.time;g.sealAt=g.time
+   if(r===g.culprit){
+    g.sealed=r;g.found=g.tasks.slice();g.verdict={pick:r,right:true,truth:r}
+    g.bank=(g.bank||0)+200;g.solved=(g.solved||0)+1;p.count=Math.max(p.count,3)
+    if(!occupied(g,r))g.doors[r]=false
+    noise(g,p,22)
+   }else{
+    g.wrongSeals.push(r)
+    noise(g,p,22)
+   }
+  }
+  return
+ }
  if(g.phase==='floor'&&interact(g,p,intent))return
  const i=nearItem(p,g)
  if(i!=null){if(intent&&intent.photo!==i)return;g.found.push(i);g.eventTime=g.time;p.count++;noise(g,p,12);return}
@@ -140,7 +167,7 @@ export function action(g,p,intent){
   if(open!==g.doors[door]&&(open||!occupied(g,door))){g.doors[door]=open;noise(g,p,8)}
   return
  }
- if(inLift(p,g.phase==='floor')&&(g.phase==='lobby'||g.found.length===3)){p.ready=!p.ready;next(g)}
+ if(inLift(p,g.phase==='floor')&&(g.phase==='lobby'||g.found.length===3||g.sealed!=null)){p.ready=!p.ready;next(g)}
 }
 export function tick(g,dt){
  if(g.phase!=='floor')return

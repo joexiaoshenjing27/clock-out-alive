@@ -18,14 +18,14 @@
   <button data-i="solo" id="single">單人</button>
  </nav>
  </section>
- <footer><span data-i="headset"></span><span class="version"><b>7F</b> V2.0</span></footer>
+ <footer><span data-i="headset"></span><span class="version"><b>7F</b> V3.0</span></footer>
 </main>
 <div id="tools"><button id="how" data-i="book" aria-label="玩法演示"></button><button id="mute" data-i="audio" aria-label="靜音"></button><button data-i="gear" id="settings" aria-label="設定"></button></div>
 <section id="hud" hidden>
- <div id="tint"></div><div id="slit" hidden></div><div id="flashfx"></div>
+ <div id="tint"></div><div id="frost"></div><div id="slit" hidden></div><div id="flashfx"></div>
  <div id="stamp" hidden><span>留 崗</span><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="18"/><circle id="heldRing" class="fill" cx="22" cy="22" r="18"/></svg></div>
  <div id="job">
-  <div class="job-top"><b id="loc"></b><button id="slots" type="button" aria-label="任務清單 (Tab)"><i></i><i></i><i></i></button></div>
+  <div class="job-top"><b id="loc"></b><button id="slots" type="button" aria-label="驗鬼手冊 (Tab)"><i></i><i></i><i></i></button></div>
   <div id="party"></div>
   <div id="threat" hidden></div>
   <div id="calls"></div>
@@ -33,7 +33,13 @@
  <button id="pause" data-i="pause" aria-label="暫停"></button>
  <button id="shopBtn" type="button" data-i="bag" hidden><span id="bankTag">￥0</span></button>
  <button id="decoyBtn" type="button" data-i="bell" hidden><kbd>Q</kbd></button>
- <div id="pings" hidden><button type="button" data-ping="0"><kbd>1</kbd>它在我這</button><button type="button" data-ping="1"><kbd>2</kbd>快走</button></div>
+ <div id="gearbar" hidden>
+  <button type="button" data-tool="0" class="on" aria-label="強光手電"><kbd>1</kbd><span data-i="torch"></span></button>
+  <button type="button" data-tool="1" aria-label="紫光燈"><kbd>2</kbd><span data-i="uv"></span></button>
+  <button type="button" data-tool="2" aria-label="EMF 測鬼儀"><kbd>3</kbd><span data-i="wave"></span></button>
+  <button type="button" id="sealBtn" aria-label="按住封印房間"><kbd>R</kbd><span data-i="seal"></span></button>
+ </div>
+ <div id="pings" hidden><button type="button" data-ping="0"><kbd>Z</kbd>它在我這</button><button type="button" data-ping="1"><kbd>X</kbd>快走</button></div>
  <div id="aim"></div>
  <div id="prompt" hidden></div>
  <div id="board" hidden></div>

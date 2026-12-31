@@ -1,6 +1,6 @@
 import {decorate,icon} from './pixels.mjs'
 import {world} from './world.mjs'
-import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers,titleFor,shop,archives,investigations} from './rules.mjs'
+import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,side,roomZ,whispers,titleFor,shop,archives,investigations} from './rules.mjs'
 import {soundscape} from './soundscape.mjs'
 import {shelters,nearHide,rescueTarget,exitSpot} from './night.mjs'
 const $=id=>document.getElementById(id),show=(id,v=true)=>$(id).hidden=!v
@@ -10,7 +10,7 @@ let g,me,draw,solo=false,conn=null,phase='',nickname='',yaw=0,pitch=0,joy=[0,0],
 let muted=false,vol=.5,sense=1,brightness=1.06,audio,master,steps=0,transit=0,alertUntil=0
 let now=0,last=performance.now(),activeModal='',raf
 let ambient,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,photos=[],photoUntil=0,lastPing=-1,lastMimic=-30
-let ride=null,work=null,workSoundAt=0,touchHold=false
+let ride=null,work=null,workSoundAt=0,touchHold=false,tool=0,emfLevel=1,emfBeepAt=0,sealWork=null,sealHold=false,notes={},lastSealAt=-30
 const loadBank=()=>{try{return Math.max(0,Number(localStorage.getItem('coa_bank'))||0)}catch{return 0}}
 const saveBank=v=>{try{localStorage.setItem('coa_bank',String(Math.max(0,Math.floor(v||0))))}catch{}}
 const loadSolved=()=>{try{return Math.max(0,Number(localStorage.getItem('coa_solved'))||0)}catch{return 0}}
@@ -37,7 +37,7 @@ function setVolume(value){
  if(!muted)tone(325,.2)
 }
 $('mute').onclick=()=>setVolume(muted?vol:0)
-function clear(){keys.clear();joy=[0,0];drag=null;$('pad').firstElementChild.style.transform=''}
+function clear(){keys.clear();joy=[0,0];drag=null;touchHold=false;sealHold=false;$('pad').firstElementChild.style.transform=''}
 function modal(mode,title,body){
  clear();activeModal=mode;show('overlay');$('heading').textContent=title;$('content').innerHTML=body
  if(document.pointerLockElement)document.exitPointerLock()
@@ -51,10 +51,10 @@ $('overlay').onclick=e=>{if(e.target===$('overlay'))close()}
 function guide(){
  modal('how','',[
   '<div class="demo-grid">',
-  '<div class="demo-card"><div class="demo-orb"></div><div class="demo-frame"></div><div class="tag"><kbd>E</kbd>'+icon('cam')+'</div></div>',
-  '<div class="demo-card"><div class="demo-ring"></div><div class="demo-guard"></div><div class="tag">'+icon('wave')+'</div></div>',
-  '<div class="demo-card"><div class="demo-sweep"></div><div class="demo-slit"></div><div class="tag"><kbd>E</kbd>'+icon('hide')+'</div></div>',
-  '<div class="demo-card"><div class="demo-beam"></div><div class="demo-foe"></div><div class="tag"><kbd>F</kbd>'+icon('torch')+'</div></div>',
+  '<div class="demo-card"><div class="demo-orb" style="background:#9a4cff;box-shadow:0 0 18px #9a4cff"></div><div class="demo-frame" style="border-color:#9a4cff"></div><div class="tag"><kbd>2</kbd>'+icon('uv')+'</div></div>',
+  '<div class="demo-card"><div class="demo-ring"></div><div class="demo-guard"></div><div class="tag"><kbd>3</kbd>'+icon('wave')+'</div></div>',
+  '<div class="demo-card"><div class="demo-sweep"></div><div class="demo-slit"></div><div class="tag"><kbd>R</kbd>'+icon('seal')+'</div></div>',
+  '<div class="demo-card"><div class="demo-beam"></div><div class="demo-foe"></div><div class="tag"><kbd>1</kbd>'+icon('torch')+'</div></div>',
   '</div>',
   '<button class="primary" id="ok">OK</button>'
  ].join(''))
@@ -78,7 +78,7 @@ function pause(){
 $('pause').onclick=pause
 function quit(){
  ambient?.stop()
- disconnect();clear();g=me=null;phase='';transit=0;ride=null;work=null;touchHold=false;close()
+ disconnect();clear();g=me=null;phase='';transit=0;ride=null;work=null;sealWork=null;tool=0;notes={};lastSealAt=-30;close()
  if(document.pointerLockElement)document.exitPointerLock()
  for(const id of ['end','view','hud','transit'])show(id,false)
  show('home');show('tools')
@@ -180,17 +180,17 @@ function renderPay(){
 }
 function switchPhase(){
  show('snapshot',false);photoUntil=0;lastPing=-1;lastMimic=-30;$('notice').textContent='';alertUntil=0
- work=null;touchHold=false
+ work=null;sealWork=null;touchHold=false;sealHold=false;lastSealAt=-30
  phase=g.phase;clear();yaw=pitch=0;close();show('tools',false);show('home',false)
  show('hud',phase!=='pay');show('view',phase!=='pay');show('end',phase==='pay')
  show('transit',false)
  if(phase==='floor'){
-  photos=[];$('report').replaceChildren()
+  photos=[];notes={};setTool(0,true);$('report').replaceChildren()
   ride={t:0,motor:false,arrive:false,open:false,floor:1}
   transit=now+3.6
   ambient?.elevator('close')
  }else{
-  ride=null;transit=0
+  ride=null;transit=0;setTool(0,true)
   if(phase==='pay'){
    if(solo){saveBank(g.bank);saveSolved(g.solved)}
    ding()
@@ -207,7 +207,18 @@ function changes(found,held,hadVerdict=false){
   else tone(155,.55,.15,'sawtooth',0,92)
   renderPay()
  }
- if(g.found.length>found){
+ if(phase==='floor'&&g.sealAt>lastSealAt&&g.sealAt>0){
+  lastSealAt=g.sealAt
+  if(g.sealed!=null){
+   ambient?.sealFx(true)
+   if(solo){saveBank(g.bank);saveSolved(g.solved)}
+   notice('兇室 70'+(g.sealed+1)+' 已封 · 速返升降機',3.5)
+  }else{
+   ambient?.sealFx(false)
+   notice('封錯房間 · 它過來了',2.8)
+  }
+ }
+ if(g.found.length>found&&g.sealed==null){
   for(const i of g.found.slice(found))evidence(i)
  }
  if(g.mimicEvent>lastMimic&&g.mimicEvent>0){
@@ -313,15 +324,25 @@ function useDecoy(){
  else if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(intent)))
  else if(conn)conn.act=intent
 }
+function setTool(n,silent=false){
+ tool=((n%3)+3)%3
+ for(const b of $('gearbar').querySelectorAll('[data-tool]'))b.classList.toggle('on',Number(b.dataset.tool)===tool)
+ if(me&&me.hide==null&&!me.held)me.lit=tool!==2
+ if(!silent)tone(tool===2?480:tool===1?310:220,.06,.08,'square',0,tool===2?620:150)
+}
 let boardOpen=false,lastBoard='',lastPrompt='',lastThreat='',lastUse=''
 function toggleBoard(v){boardOpen=v==null?!boardOpen:!!v;show('board',boardOpen&&!!g&&phase!=='pay')}
 $('slots').onclick=()=>toggleBoard()
 $('decoyBtn').onclick=useDecoy
 for(const b of $('pings').querySelectorAll('button'))b.onclick=()=>sendPing(Number(b.dataset.ping))
+for(const b of $('gearbar').querySelectorAll('[data-tool]'))b.onclick=()=>{if(running())setTool(Number(b.dataset.tool))}
+$('sealBtn').onpointerdown=()=>{if(running())sealHold=true}
+$('sealBtn').onpointerup=$('sealBtn').onpointercancel=$('sealBtn').onpointerleave=()=>{sealHold=false}
 $('flash').onclick=flash
 $('use').onpointerdown=()=>{touchHold=true;act()}
 $('use').onpointerup=$('use').onpointercancel=$('use').onpointerleave=()=>{touchHold=false}
 function running(){return g&&!activeModal&&phase!=='pay'&&now>=transit&&!ride}
+window.addEventListener('wheel',e=>{if(running()&&phase==='floor')setTool(tool+(e.deltaY>0?1:-1))},{passive:true})
 window.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat){if(boardOpen){toggleBoard(false);return}if(activeModal)close();else pause();return}
  if(e.code==='Tab'&&running()){e.preventDefault();if(!e.repeat)toggleBoard();return}
@@ -333,8 +354,11 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyF')flash()
   if(e.code==='KeyB'&&phase==='lobby')openShop()
   if(e.code==='KeyQ'&&phase==='floor')useDecoy()
-  if(e.code==='Digit1')sendPing(0)
-  if(e.code==='Digit2')sendPing(1)
+  if(e.code==='Digit1'&&phase==='floor')setTool(0)
+  if(e.code==='Digit2'&&phase==='floor')setTool(1)
+  if(e.code==='Digit3'&&phase==='floor')setTool(2)
+  if(e.code==='KeyZ')sendPing(0)
+  if(e.code==='KeyX')sendPing(1)
  }
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
@@ -368,15 +392,14 @@ pad.onlostpointercapture=()=>{joy=[0,0];pad.firstElementChild.style.transform=''
 function renderBoard(floor,done,ready){
  if(!boardOpen){show('board',false);return}
  show('board',true)
- const key=phase+':'+g.found.join(',')+':'+g.tasks.join(',')+':'+ready+':'+g.players.length+':'+(me.decoy||0)
+ const noteKey=rooms.map(i=>notes[i]||0).join('')
+ const key=phase+':'+g.sealed+':'+(g.wrongSeals||[]).join(',')+':'+noteKey+':'+ready+':'+g.players.length
  if(key===lastBoard)return
  lastBoard=key
- const elim=new Set(g.found.map(i=>g.clues?.[i]).filter(c=>c?.kind==='x').map(c=>c.room))
  const cell=i=>{
-  const pair=i>>1,taskInPair=g.tasks.find(t=>(t>>1)===pair)
-  const isDone=g.found.includes(taskInPair)
-  const cls=floor?[isDone?'done':taskInPair!=null?'hot':'',elim.has(i)?'elim':''].filter(Boolean).join(' '):''
-  return '<div class="clip-room '+cls+'">70'+(i+1)+'</div>'
+  const sealed=g.sealed===i,wrong=g.wrongSeals?.includes(i),m=notes[i]||0
+  const cls=floor?(sealed?'sealed':wrong?'wrong':m===1?'mark':m===2?'elim':''):''
+  return '<div class="clip-room '+cls+'" data-room="'+i+'">70'+(i+1)+'</div>'
  }
  const mapHtml=floor?[
   '<div class="clip-map">',
@@ -387,30 +410,44 @@ function renderBoard(floor,done,ready){
   '</div>'
  ].join(''):'<div class="clip-map"><div class="clip-lift go">'+icon('lift')+'<span>7F '+ready+'/'+g.players.length+'</span></div></div>'
  $('board').innerHTML=[
-  '<div class="clip-head"><span>7F · 02:17</span><span>'+g.found.length+'/3</span></div>',
+  '<div class="clip-head"><span>7F · 驗鬼手冊</span><span>'+(g.sealed!=null?'已封 70'+(g.sealed+1):'尋兇室')+'</span></div>',
   mapHtml,
-  floor?clueListHtml():'',
   '<div class="clip-keys">',
-  '<span><kbd>E</kbd>'+icon('cam')+icon('hide')+icon('gate')+'</span>',
-  '<span><kbd>F</kbd>'+icon('torch')+'</span>',
-  me.decoy?'<span><kbd>Q</kbd>'+icon('bell')+'</span>':'<span><kbd>Tab</kbd></span>',
+  '<span><kbd>1</kbd>'+icon('torch')+'</span>',
+  '<span><kbd>2</kbd>'+icon('uv')+'</span>',
+  '<span><kbd>3</kbd>'+icon('wave')+'</span>',
+  '<span><kbd>R</kbd>'+icon('seal')+'</span>',
   '</div>'
  ].join('')
+ for(const el of $('board').querySelectorAll('[data-room]')){
+  el.onclick=()=>{
+   const r=Number(el.dataset.room)
+   notes[r]=((notes[r]||0)+1)%3
+   lastBoard='';renderBoard(floor,done,ready)
+  }
+ }
 }
 function hud(){
- const floor=phase==='floor',done=g.found.length===3,i=nearItem(me,g),lift=inLift(me,floor),ready=g.players.filter(p=>p.ready).length
+ const floor=phase==='floor',done=g.sealed!=null||g.found.length===3,lift=inLift(me,floor),ready=g.players.filter(p=>p.ready).length
  const door=nearDoor(me,g),room=floor?rooms.find(n=>insideRoom(me,n)):null
+ const sealRoom=floor&&g.sealed==null?(room!=null?room:door!=null?door:null):null
+ const canSeal=sealRoom!=null&&!g.wrongSeals?.includes(sealRoom)&&me.hide==null&&!me.held&&!ride
  const h=g.ghost,s=floor?nearHide(me,g):null,q=floor&&rescueTarget(g,me),hidden=me.hide!=null
  const seen=h.target===me.id,marked=seen&&h.mode==='inspect',dg=floor?dist(h,me):99
  const urgent=!!me.held||marked||(seen&&h.mode==='chase')
  const dread=floor&&!urgent&&dg<7.5&&!h.stun
+ const cold=floor&&!ride&&room!=null&&!!g.evidence?.[room]?.cold
  $('hud').classList.toggle('concealed',hidden)
  $('hud').classList.toggle('urgent',urgent)
  $('hud').classList.toggle('dread',dread)
+ $('hud').classList.toggle('cold',cold)
  $('hud').classList.toggle('immune',!!me.immune&&!urgent)
  show('stamp',!!me.held);show('slit',hidden)
  if(me.held)$('heldRing').style.strokeDashoffset=String(113.1*(1-Math.min(1,me.held/6)))
  show('pings',floor&&!solo)
+ show('gearbar',floor&&!ride&&!hidden&&!me.held)
+ $('sealBtn').disabled=!canSeal
+ $('sealBtn').classList.toggle('active',!!sealWork)
  show('shopBtn',!floor)
  show('decoyBtn',floor&&me.decoy>0&&!hidden&&!me.held&&!g.decoy)
  if(floor&&!solo){
@@ -418,12 +455,13 @@ function hud(){
   for(const b of $('pings').querySelectorAll('button'))b.disabled=wait>0
  }
  if(hidden&&$('slit').dataset.kind!==String(me.hide))$('slit').dataset.kind=me.hide
- // Film-frame slots (3 anomalies)
+ // Top-left 3 slots reflect the 3 evidence/seal state
  const slots=$('slots')
  show('slots',floor)
  if(floor){
   slots.classList.toggle('done',done)
-  for(let k=0;k<3;k++)slots.children[k].classList.toggle('on',k<g.found.length)
+  const litCount=done?3:(tool===2&&emfLevel>=5?2:tool===1&&room!=null&&g.evidence?.[room]?.uv?1:0)
+  for(let k=0;k<3;k++)slots.children[k].classList.toggle('on',k<litCount||done)
  }
  // Pure-icon threat indicator
  let tCls='',tHtml=''
@@ -444,10 +482,14 @@ function hud(){
   el.className=tCls;el.innerHTML=tHtml;show('threat',!!tHtml)
  }
  // Diegetic icon-first interaction prompt near crosshair
- let pHtml='',pDanger=false,useIcon='cam'
+ let pHtml='',pDanger=false,useIcon='gate'
  const keycap=touch?'':'<kbd>E</kbd>'
  if(!me.held&&!ride){
-  if(hidden){
+  if(sealWork){
+   const pct=Math.min(100,Math.floor(sealWork.pct*100))
+   pHtml='<kbd>R</kbd>'+icon('seal')+'<span>封 70'+(sealWork.room+1)+'</span><span class="prog"><b style="width:'+pct+'%"></b></span>'
+   useIcon='seal'
+  }else if(hidden){
    const ok=!!exitSpot(g,me)
    pHtml=(ok?keycap:'')+icon(ok?'exit':'lock');pDanger=!ok;useIcon='exit'
   }else if(q){
@@ -455,11 +497,6 @@ function hud(){
   }else if(s!=null){
    const busy=g.players.some(p=>p.hide===s)
    pHtml=(busy?'':keycap)+icon(busy?'lock':'hide');pDanger=busy;useIcon='hide'
-  }else if(i!=null){
-   const inv=investigations[i]
-   const pct=work&&work.room===i?Math.min(100,Math.floor(work.pct*100)):0
-   pHtml=keycap+icon(inv.icon)+'<span>'+inv.verb+'</span>'+(pct?'<span class="prog"><b style="width:'+pct+'%"></b></span>':'')
-   useIcon=inv.icon
   }else if(door!=null&&h.relock===door&&h.until>g.time){
    pHtml=icon('lock');pDanger=true;useIcon='gate'
   }else if(door!=null&&(!g.doors[door]||!occupied(g,door))){
@@ -526,23 +563,40 @@ function update(dt){
    if(!inLift(me,phase==='floor'))me.ready=false
    if(now>steps){tone(82,.14,.11,'triangle',0,36);steps=now+(run?.29:.45)}
   }
-  // Hold E (or touch button) near tabletop object for room-specific physical investigation
-  const itemIdx=phase==='floor'&&!me.held&&me.hide==null?nearItem(me,g):null
-  const holding=(keys.has('KeyE')||touchHold)&&itemIdx!=null
-  if(holding){
-   const inv=investigations[itemIdx]
-   if(!work||work.room!==itemIdx)work={room:itemIdx,t:0,pct:0}
-   work.t+=dt;work.pct=Math.min(1,work.t/inv.dur)
-   if(now>=workSoundAt){ambient?.workTick(itemIdx);workSoundAt=now+.26}
-   if(work.t>=inv.dur){
-    work=null;touchHold=false;keys.delete('KeyE')
-    submitIntent({photo:itemIdx})
+  // Live EMF reading based on current room, nearby room doorway bleed, and Watchman interference
+  if(phase==='floor'){
+   const curRoom=rooms.find(n=>insideRoom(me,n))
+   let lvl=1
+   if(curRoom!=null&&g.evidence?.[curRoom])lvl=g.evidence[curRoom].emf
+   else{
+    for(const r of rooms){
+     const ev=g.evidence?.[r]
+     if(ev&&ev.emf>2&&dist(me,{x:side(r)*2.8,z:roomZ(r)})<3.4)lvl=Math.max(lvl,Math.min(3,ev.emf-2))
+    }
    }
-  }else work=null
+   if(dist(me,g.ghost)<5.5)lvl=Math.min(5,lvl+2)
+   emfLevel=lvl
+   if(tool===2&&me.hide==null&&!me.held&&now>=emfBeepAt&&emfLevel>=2){
+    ambient?.emfBeep(emfLevel)
+    emfBeepAt=now+(emfLevel>=5?.16:emfLevel>=3?.38:.68)
+   }
+  }else emfLevel=1
+  // Hold R (or seal button) inside/at doorway of a room for 1.8s to physically seal it!
+  const sealTarget=phase==='floor'&&g.sealed==null&&me.hide==null&&!me.held?(rooms.find(n=>insideRoom(me,n))??nearDoor(me,g)??null):null
+  const holdingSeal=(keys.has('KeyR')||sealHold)&&sealTarget!=null&&!g.wrongSeals?.includes(sealTarget)
+  if(holdingSeal){
+   if(!sealWork||sealWork.room!==sealTarget)sealWork={room:sealTarget,t:0,pct:0}
+   sealWork.t+=dt;sealWork.pct=Math.min(1,sealWork.t/1.8)
+   if(now>=workSoundAt){ambient?.workTick(4);workSoundAt=now+.28}
+   if(sealWork.t>=1.8){
+    const r=sealWork.room;sealWork=null;sealHold=false;keys.delete('KeyR')
+    submitIntent({seal:r})
+   }
+  }else sealWork=null
   if(solo){const held=me.held;tick(g,dt);changes(g.found.length,held)}
- }else{me.run=false;work=null}
+ }else{me.run=false;work=null;sealWork=null}
  hud()
- draw(g,me,pitch,now,moving,brightness,calm,strafe,ride,work)
+ draw(g,me,pitch,now,moving,brightness,calm,strafe,ride,work,tool,emfLevel)
 }
 function frame(t){const dt=Math.min(.23,(t-last)/1000);last=t;update(Math.max(dt,0));raf=requestAnimationFrame(frame)}
 raf=requestAnimationFrame(frame)

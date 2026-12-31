@@ -217,8 +217,38 @@ small{font-size:12px;letter-spacing:.18em;color:#99554d}
 .clip-room.hot:after{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber);animation:pulseWave 1.3s infinite}
 .clip-room.done{border-color:#3a594d;color:var(--jade)}
 .clip-room.done:after{content:"✓";color:var(--jade);font-size:13px}
-.clip-room.elim{opacity:.52;text-decoration:line-through;border-color:#262320;color:#787268}
+.clip-room.elim{opacity:.48;text-decoration:line-through;border-color:#262320;color:#787268}
 .clip-room.elim:after{content:"✕";color:#8a433d;font-size:11px;text-decoration:none}
+.clip-room.mark{border-color:#9a4cff;color:#d6b8ff}
+.clip-room.mark:after{content:"?";color:#b67cff;font-weight:700}
+.clip-room.wrong{border-color:#59221e;color:#8c4740;opacity:.62;text-decoration:line-through}
+.clip-room.wrong:after{content:"✕";color:#c9342b;text-decoration:none}
+.clip-room.sealed{border-color:var(--jade);background:#0c1f19;color:#98e0c2}
+.clip-room.sealed:after{content:"封";color:var(--jade);font-size:11px}
+.clip-room[data-room]{cursor:pointer}
+.clip-room[data-room]:hover{border-color:#7d7362}
+#frost{
+ position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .45s ease;
+ box-shadow:inset 0 0 15vh 3vh rgba(125,186,214,.32);
+ background:radial-gradient(ellipse,transparent 48%,rgba(74,126,156,.22));
+}
+#hud.cold #frost{opacity:1}
+#gearbar{
+ pointer-events:auto;position:absolute;left:50%;bottom:3.4vh;transform:translateX(-50%);
+ display:flex;gap:6px;padding:5px;background:rgba(4,7,10,.82);
+ border:1px solid #242c32;box-shadow:0 10px 28px #000000b8;
+}
+#gearbar button{
+ min-width:52px;height:42px;padding:0 10px;gap:5px;background:#0a0f14;border:1px solid #283138;
+ color:#8f887a;box-shadow:none;
+}
+#gearbar button svg{height:16px;width:16px}
+#gearbar button.on{border-color:var(--amber);background:#1b150d;color:#f0dfc0;box-shadow:inset 0 -2px 0 var(--amber)}
+#gearbar button[data-tool="1"].on{border-color:#9a4cff;background:#160f24;color:#d6b8ff;box-shadow:inset 0 -2px 0 #9a4cff}
+#gearbar button[data-tool="2"].on{border-color:#4fb87a;background:#0d1c15;color:#b8ebd0;box-shadow:inset 0 -2px 0 #4fb87a}
+#gearbar #sealBtn{border-left:2px solid var(--blood-hi);color:#d99a92}
+#gearbar #sealBtn.active{background:#3a0e0c;border-color:var(--blood-hi);color:#fff}
+#gearbar #sealBtn:disabled{opacity:.35;pointer-events:none}
 .clip-hall{height:100%;min-height:26px;background:repeating-linear-gradient(180deg,#1c2124 0 4px,transparent 4px 8px);justify-self:center;width:4px}
 .clip-lift{
  grid-column:1/-1;padding:6px 10px;background:#090b0d;border:1px dashed #3d382f;

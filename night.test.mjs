@@ -185,6 +185,31 @@ test('deduction storyline generates 2 alibis + 1 hit clue, rewards right accusat
  assert.equal(g.verdict.right,false);assert.equal(g.verdict.truth,g.culprit)
  assert.equal(g.bank,bankBeforeWrong);assert.equal(g.solved,1)
 })
+test('phasmophobia evidence assigns 3-sign culprit + 2 red herrings; wrong seal alerts guard, right seal unlocks lift',()=>{
+ const [g,h,p]=start(1)
+ assert.equal(g.evidence.length,6)
+ const cEv=g.evidence[g.culprit]
+ assert.equal(cEv.uv,true);assert.equal(cEv.emf,5);assert.equal(cEv.cold,true)
+ // Only culprit has all 3 signs (UV + EMF-5 + Cold)
+ const fullMatches=g.evidence.filter(e=>e.uv&&e.emf===5&&e.cold)
+ assert.equal(fullMatches.length,1)
+ // Wrong room seal fails, records wrongSeals and draws guard
+ const wrongRoom=rooms.find(i=>i!==g.culprit)
+ g.doors[wrongRoom]=true
+ Object.assign(p,{x:side(wrongRoom)*4.2,z:roomZ(wrongRoom)})
+ Object.assign(h,{mode:'patrol',x:0,z:roomZ(wrongRoom),yaw:0})
+ action(g,p,{seal:wrongRoom})
+ assert.equal(g.sealed,null);assert.ok(g.wrongSeals.includes(wrongRoom));assert.equal(h.mode,'listen')
+ // Correct room seal locks room, awards +200, increments solved, and unlocks lift extraction
+ g.doors[g.culprit]=true
+ Object.assign(p,{x:side(g.culprit)*4.2,z:roomZ(g.culprit)})
+ const bankBefore=g.bank
+ action(g,p,{seal:g.culprit})
+ assert.equal(g.sealed,g.culprit);assert.equal(g.verdict?.right,true)
+ assert.equal(g.bank,bankBefore+200);assert.equal(g.solved,1)
+ p.x=0;p.z=9;action(g,p)
+ assert.equal(g.phase,'pay')
+})
 test('cloudflare worker modules import cleanly',async()=>{
  const mod=await import('./worker/index.mjs')
  assert.equal(typeof mod.default?.fetch,'function')

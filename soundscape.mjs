@@ -73,6 +73,29 @@ export function soundscape(ctx,master){
   }
  }
 
+ // EMF meter click / EMF-5 shrill alarm
+ function emfBeep(level){
+  if(level<=1)return
+  if(level>=5){
+   play(2480,.13,.13,0,0,2620,'sawtooth')
+   play(1240,.13,.09,0,.02,1310,'square')
+  }else if(level>=3){
+   play(920+level*180,.06,.07,0,0,860,'square')
+  }else{
+   play(640,.04,.045,0,0,580,'triangle')
+  }
+ }
+ // Physical room sealing sound (success slam + resonance vs failure burn + watchman screech)
+ function sealFx(ok){
+  if(ok){
+   play(84,.7,.26,0,0,34,'triangle')
+   play(520,.9,.12,0,.06,260,'sawtooth')
+   play(1400,.25,.14,0,0,620,'noise',2)
+  }else{
+   stinger()
+   play(1800,.45,.15,0,0,420,'noise',1.6)
+  }
+ }
  // Unique interactive sound loop ticks for each of the 6 rooms while holding E
  function workTick(room){
   switch(room){
@@ -211,5 +234,5 @@ export function soundscape(ctx,master){
    case 5:[622,494,523,311].forEach((n,i)=>play(n,.76,gain,pan,.4*i,n*.97,'triangle'));break
   }
  }
- return {step,stop,elevator,workTick,stinger}
+ return {step,stop,elevator,workTick,stinger,emfBeep,sealFx}
 }

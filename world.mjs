@@ -364,9 +364,28 @@ export function world(canvas){
  const light=new T.SpotLight(0xffe0aa,17,12,.45,.75,1.4)
  cam.add(light,light.target);light.position.set(.12,-.1,0);light.target.position.set(0,0,-4)
  const held=group(cam,.225,-.186,-.37);held.rotation.x=.19;held.rotation.y=.15;held.scale.setScalar(.76)
- box(held,0,0,0,.085,.085,.34,0x1d262e);box(held,0,0,-.17,.125,.125,.12,0x2b333d)
- box(held,0,0,-.14,.128,.128,.025,0x8f6629);box(held,0,-.045,.055,.12,.11,.11,0x7d5842)
- box(held,0,.044,.01,.044,.014,.04,'#9e7335')
+ // Tool 0: Heavy black flashlight (Torch)
+ const toolTorch=group(held)
+ box(toolTorch,0,0,0,.085,.085,.34,0x1d262e);box(toolTorch,0,0,-.17,.125,.125,.12,0x2b333d)
+ box(toolTorch,0,0,-.14,.128,.128,.025,0x8f6629);box(toolTorch,0,-.045,.055,.12,.11,.11,0x7d5842)
+ box(toolTorch,0,.044,.01,.044,.014,.04,'#9e7335')
+ // Tool 1: Compact UV Lamp (reveals hidden fluorescent blood handprints & kerosene drag marks)
+ const toolUV=group(held);toolUV.visible=false
+ box(toolUV,0,0,0,.072,.072,.28,0x1b1826);box(toolUV,0,0,-.15,.11,.11,.09,0x2b2240)
+ box(toolUV,0,0,-.2,.088,.088,.018,'#9d5cff')
+ box(toolUV,0,.04,.02,.038,.012,.04,'#7a42cc');box(toolUV,0,-.042,.04,.11,.1,.1,0x7d5842)
+ // Tool 2: 1980s Metal EMF Meter with 5 live 3D LED indicator bars
+ const toolEMF=group(held);toolEMF.visible=false
+ toolEMF.position.set(-.04,.02,.04);toolEMF.rotation.set(.32,-.28,0)
+ box(toolEMF,0,0,0,.15,.22,.055,0x24292e);box(toolEMF,0,.01,.03,.12,.17,.01,0x0f1215)
+ box(toolEMF,.05,.15,0,.014,.1,.014,0x595e61)
+ box(toolEMF,0,-.09,.02,.12,.09,.09,0x7d5842)
+ const emfColors=['#2ec770','#7ae05c','#e6c238','#e67628','#e6261f']
+ const emfLeds=emfColors.map((col,k)=>{
+  const m=new T.MeshBasicMaterial({color:0x1a1e21})
+  const led=new T.Mesh(cube,m);led.scale.set(.085,.02,.015);led.position.set(0,-.05+k*.032,.038)
+  toolEMF.add(led);return {mesh:led,mat:m,on:new T.Color(col),off:new T.Color(0x1a1e21)}
+ })
  // Tall, gaunt, hunched Night Watchman (Chen Bo) with twitching head, swinging lantern & dragging iron hook
  const h=group(floor),aura=bulb(floor,0,0,0,0xc9411e,3.4,5.4)
  const coat=group(h),uniform=0x0d1218,tatter=0x161b21,trim=0x594226
@@ -397,7 +416,7 @@ export function world(canvas){
  for(const n of [-1,1])box(head,n*.075,.15,.172,.032,.022,.012,'#cfc8b8')
  // Asymmetric limping legs
  const legs=[-1,1].map(n=>{const l=group(h,n*.14,.74,0);box(l,0,-.34,0,.17,.68,.2,0x10161d);box(l,0,-.7,.05,.18,.14,.32,0x0c0e12);return l})
- // Grounded tabletop investigation objects (y = 0.925 sits right on the wooden desk)
+ // Grounded tabletop objects in all 6 rooms
  const parts=[]
  const things=rooms.map(i=>{
   const {x,z}=target(i),a=group(floor,x,.925,z)
@@ -405,7 +424,56 @@ export function world(canvas){
   parts.push(item(a,i))
   return a
  })
- const glow=bulb(floor,0,0,0,0x9e6732,1.6,3.2)
+ // Hidden UV fluorescent evidence (handprints + kerosene drag trails), visible ONLY under UV Lamp!
+ const uvTex=texture(128,128,(c,w,h)=>{
+  c.clearRect(0,0,w,h)
+  c.fillStyle='#b86bff'
+  // Smudged palm + 5 clawed fingers dragged downward
+  for(const [ox,oy,sc] of [[38,44,1],[86,74,.82]]){
+   c.beginPath();c.ellipse(ox,oy,12*sc,14*sc,0,0,Math.PI*2);c.fill()
+   for(let f=-2;f<=2;f++){
+    c.fillRect(ox+f*5*sc-2,oy-26*sc+Math.abs(f)*4,3.5*sc,18*sc)
+    c.fillStyle='#8c3dff88';c.fillRect(ox+f*5*sc-1,oy+8*sc,2*sc,26*sc);c.fillStyle='#b86bff'
+   }
+  }
+  for(let k=0;k<40;k++){c.fillStyle='#c98cff55';c.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*5,2+Math.random()*3)}
+ })
+ const mistTex=texture(128,128,(c,w,h)=>{
+  const g=c.createRadialGradient(64,64,4,64,64,62)
+  g.addColorStop(0,'#b8e4f555');g.addColorStop(.5,'#8cc4db28');g.addColorStop(1,'#8cc4db00')
+  c.fillStyle=g;c.fillRect(0,0,w,h)
+ })
+ const sealTex=texture(256,48,(c,w,h)=>{
+  c.fillStyle='#781512';c.fillRect(0,0,w,h)
+  c.strokeStyle='#c99a5b';c.lineWidth=3;c.strokeRect(3,3,w-6,h-6)
+  c.fillStyle='#e6d6b8';c.font='900 24px serif';c.textAlign='center';c.textBaseline='middle'
+  c.fillText('七 樓 封 條 · 禁 止 開 啟',w/2,h/2)
+ })
+ const sealMat=new T.MeshLambertMaterial({map:sealTex})
+ const uvClues=[],coldMists=[],sealStrips=[]
+ for(const i of rooms){
+  const s=side(i),z=roomZ(i)
+  const uMat=new T.MeshBasicMaterial({map:uvTex,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})
+  const uGroup=group(floor)
+  // Floor kerosene/handprint smear + inner door-frame handprints
+  const uFloor=sheet(uGroup,s*4.9,.032,z,1.9,1.9,uMat);uFloor.rotation.x=-Math.PI/2
+  sheet(uGroup,s*2.82,1.35,z+s*1.25,1.25,1.25,uMat,s*Math.PI/2)
+  uvClues.push({group:uGroup,mat:uMat})
+  // Freezing cold visible mist layers inside cold rooms
+  const mGroup=group(floor,s*5.3,1.1,z);mGroup.visible=false
+  const mMat=new T.MeshBasicMaterial({map:mistTex,transparent:true,opacity:.32,depthWrite:false})
+  for(let k=0;k<3;k++){
+   const sp=sheet(mGroup,(k-1)*.9,.15+k*.22,(k%2?-.6:.6),2.8,2.2,mMat,-s*Math.PI/2)
+   sp.rotation.y=-s*Math.PI/2+(k-1)*.35
+  }
+  coldMists.push(mGroup)
+  // Physical 3D crossed crimson seal strips across the room iron gate when sealed!
+  const sg=group(floor,s*2.48,1.35,z);sg.rotation.y=-s*Math.PI/2;sg.visible=false
+  const s1=sheet(sg,0,0,0,2.3,.32,sealMat);s1.rotation.z=.22
+  const s2=sheet(sg,0,0,.02,2.3,.32,sealMat);s2.rotation.z=-.22
+  sealStrips.push(sg)
+ }
+ const glow=bulb(floor,0,0,0,0x9e6732,0,3.2)
  const fixedLights=[]
  floor.traverse(o=>{if(o.isPointLight&&o!==glow&&o!==aura&&o!==floorLift.cabLight&&o!==floorLift.shaftLight)fixedLights.push(o)})
  const hallLight=bulb(floor,0,2.95,0,0x85aeb8,5.8,7)
@@ -468,7 +536,7 @@ export function world(canvas){
   liftObj.leftDoor.position.x=-.72-o*1.22
   liftObj.rightDoor.position.x=.72+o*1.22
  }
- function draw(g,me,pitch,t,moving,brightness,calm=false,strafe=0,ride=null,work=null){
+ function draw(g,me,pitch,t,moving,brightness,calm=false,strafe=0,ride=null,work=null,tool=0,emfLevel=1){
   adapt()
   const dt=clamp(lastDrawT?t-lastDrawT:.016,0,.1)
   lastDrawT=t
@@ -487,11 +555,22 @@ export function world(canvas){
   const bobX=calm?0:bobAmp*.55*Math.cos(bobPhase)
   const targetRoll=calm||riding||me.hide!=null?0:clamp(-strafe*.018+bobAmp*.18*Math.cos(bobPhase),-.03,.03)
   rollCur+=(targetRoll-rollCur)*Math.min(1,dt*7)
-  // Flashlight natural delayed sway
+  // Handheld tool natural delayed sway
   const tx=Math.min(.247,.235*cam.aspect)+bobX*.45,ty=(cam.aspect<.8?-.253:-.214)+bobY*.55
   swayX+=(tx-swayX)*Math.min(1,dt*9);swayY+=(ty-swayY)*Math.min(1,dt*9)
   held.position.set(swayX,swayY,-.37)
   held.rotation.z=-rollCur*1.4
+  // Switch 3D handheld tools (0 = Torch, 1 = UV Lamp, 2 = EMF Meter)
+  toolTorch.visible=tool===0
+  toolUV.visible=tool===1
+  toolEMF.visible=tool===2
+  if(tool===2){
+   const pulse=emfLevel>=5?(Math.sin(t*28)>-.2):true
+   for(let k=0;k<5;k++){
+    const on=k<emfLevel&&pulse
+    emfLeds[k].mat.color.copy(on?emfLeds[k].on:emfLeds[k].off)
+   }
+  }
   const ghost=g.ghost,hidden=me.hide!=null
   const nearGuard=scene===floor&&!riding?Math.max(0,1-dist(ghost,me)/8):0
   const dreadTremor=!calm&&nearGuard>.45?(Math.sin(t*31)*nearGuard*.004):0
@@ -512,7 +591,6 @@ export function world(canvas){
    const lightDip=rt>2.58&&rt<2.85?.08:(!calm&&movingCab&&Math.sin(t*23)>.75?.35:1)
    activeLift.cabLight.intensity=(scene===floor?2.6:3.5)*lightDip
    activeLift.cabLight.color.setHex(floorNum===7?0xb0281e:0xb58547)
-   // Place camera inside the real 3D cabin looking out through the sliding iron doors
    if(scene===lobby){
     cam.position.set(0,1.52+vib+jolt,-6.05)
     cam.rotation.set(pitch*.35,Math.PI+Math.sin(t*1.2)*.01,vib*1.8,'YXZ')
@@ -523,12 +601,13 @@ export function world(canvas){
    held.visible=false
   }else{
    lastRideFloor=-1
-   // Keep physical elevator doors open when ready/arrived so player can see inside the real cabin
+   const canLeave=g.found.length===3||g.sealed!=null
    setElevatorDoors(lobbyLift,1)
-   setElevatorDoors(floorLift,g.found.length===3||g.time<4?1:.18)
+   setElevatorDoors(floorLift,canLeave||g.time<4?1:.18)
    lobbyLift.setFloorDisp('1F','#c97a34')
-   floorLift.setFloorDisp('7F','#b83628')
-   floorLift.cabLight.intensity=g.found.length===3?3.4+Math.sin(t*3)*.6:1.8
+   floorLift.setFloorDisp('7F',canLeave?'#58a885':'#b83628')
+   floorLift.cabLight.intensity=canLeave?3.4+Math.sin(t*3)*.6:1.8
+   floorLift.cabLight.color.setHex(canLeave?0x489c78:0x9e3528)
    const rightX=Math.cos(me.yaw),rightZ=-Math.sin(me.yaw)
    cam.position.set(me.x+rightX*bobX+dreadTremor,1.54+bobY,me.z+rightZ*bobX)
    cam.rotation.set(pitch+dreadTremor,me.yaw,rollCur,'YXZ')
@@ -539,7 +618,10 @@ export function world(canvas){
     cam.rotation.set(pitch,me.yaw,0,'YXZ')
    }
   }
-  light.visible=me.lit&&!riding
+  // Tool light beam: Torch = warm white 12m, UV = violet 6.8m, EMF = off (dark!)
+  if(tool===1){light.color.setHex(0x9a4cff);light.intensity=14;light.distance=6.8;light.angle=.52}
+  else{light.color.setHex(0xffe0aa);light.intensity=17;light.distance=12;light.angle=.45}
+  light.visible=me.lit&&!riding&&tool!==2
   // Night Watchman hunched asymmetric limp & twitching head animation
   h.visible=scene===floor&&!riding&&dist(ghost,cam.position)>.49
   h.position.set(ghost.x,0,ghost.z);h.rotation.y=ghost.yaw||0
@@ -561,7 +643,7 @@ export function world(canvas){
   const economy=quality<.8,age=g.time-g.eventTime
   const dip=calm?0:Math.max(0,1-Math.abs(age-1.65)/1.65)
   const storm=calm?0:Math.max(0,1-Math.abs(g.time%23-7.5)/.75)
-  const alarm=calm?0:g.found.length===3?.48+.18*Math.sin(g.time*2.6):dip
+  const alarm=calm?0:(g.sealed!=null||g.found.length===3)?.52+.2*Math.sin(g.time*3.2):dip
   const flick=!calm&&Math.sin(t*29)*Math.sin(t*7.3)>.82?.28:1
   const inside=Math.abs(me.x)>2.72
   const ri=clamp(Math.round((7-me.z)/7),0,2)*2+(me.x>0?1:0)
@@ -569,32 +651,40 @@ export function world(canvas){
   hallLight.visible=true
   hallLight.position.set(inside?side(ri)*5.82:0,2.63,inside?roomZ(ri):clamp(me.z,-7,9))
   hallLight.color.setHex(inside?roomColors[ri]:0x4d7e7a).lerp(alarmColor,alarm)
-  hallLight.intensity=((inside?2.2:economy?2.1:.68)*(1-dip*.8)+alarm*1.3)*flick
-  liftGlow.intensity=g.found.length===3?2.8+1.2*Math.sin(t*3.2):0
+  hallLight.intensity=((inside?2.1:economy?2.0:.62)*(1-dip*.8)+alarm*1.3)*flick
+  liftGlow.intensity=(g.sealed!=null||g.found.length===3)?3.0+1.2*Math.sin(t*3.2):0
   const lanFlick=!calm&&ghost.mode==='chase'?(Math.sin(t*21)>.4?1.2:.35):(.85+.15*Math.sin(t*9))
   aura.intensity=3.4*lanFlick
   aura.position.set(h.position.x+.42*Math.cos(h.rotation.y)+.5*Math.sin(h.rotation.y),.72,h.position.z+.5*Math.cos(h.rotation.y)-.42*Math.sin(h.rotation.y));aura.visible=!economy&&h.visible
   floor.children[0].intensity=Math.max(.08,(economy?.24:.18)+storm*.22-dip*.12-(!calm?nearGuard*.08*(1+.4*Math.sin(4*t)):0))
-  // Grounded tabletop anomaly animations + active investigation feedback
-  let closest=9;glow.visible=false
+  // All 6 rooms have physical props + 3D evidence (NO glowing task beacons!)
+  glow.visible=false
+  const uvOn=scene===floor&&tool===1&&me.lit&&!riding&&!hidden
   for(const i of rooms){
-   const a=things[i],p=parts[i],active=g.tasks.includes(i)&&!g.found.includes(i)
-   const working=work&&work.room===i
-   a.visible=g.tasks.includes(i)
-   if(active){
-    const d=dist(a.position,me)
-    if(d<closest){closest=d;glow.visible=!economy;glow.position.set(a.position.x,1.38,a.position.z)}
-    if(i===0){p.position.y=working?.18+work.pct*.12:(Math.sin(t*34)>0?.012:0);p.rotation.z=working?.24:Math.sin(t*42)*.05}
-    else if(i===1){p.rotation.x=working?work.pct*Math.PI*4:-t*.9}
-    else if(i===2){p.visible=working?Math.sin(t*28)>-.4:Math.sin(t*17)>-.7}
-    else if(i===3){p.position.z=working?-.22+work.pct*.44:Math.sin(t*3.7)*.18}
-    else if(i===4){p.position.y=working?work.pct*.16:0;p.rotation.x=working?-work.pct*.45:0}
-    else if(i===5){p.rotation.y=working?Math.sin(t*22)*.35:Math.atan2(me.x-a.position.x,me.z-a.position.z)-a.rotation.y}
-   }else if(g.found.includes(i)){
-    if(i===0){p.position.y=0;p.rotation.z=.35}
-    else if(i===4){p.position.y=.14;p.rotation.x=-.42}
-    else if(i===5){p.rotation.y=Math.PI}
+   const a=things[i],p=parts[i],ev=g.evidence?.[i]
+   a.visible=true
+   const haunted=i===g.culprit||(ev&&(ev.uv||ev.cold))
+   if(haunted){
+    if(i===0){p.position.y=Math.sin(t*30)>0?.012:0;p.rotation.z=Math.sin(t*38)*.04}
+    else if(i===1){p.rotation.x=-t*(i===g.culprit?1.6:.5)}
+    else if(i===2){p.visible=Math.sin(t*19)>-.65}
+    else if(i===3){p.position.z=Math.sin(t*4.1)*.18}
+    else if(i===4){p.position.y=.04+.03*Math.sin(t*2.4)}
+    else if(i===5){p.rotation.y=Math.atan2(me.x-a.position.x,me.z-a.position.z)-a.rotation.y}
    }
+   // UV evidence reveals ONLY when shining UV lamp nearby
+   const uc=uvClues[i]
+   const rCenter={x:side(i)*4.9,z:roomZ(i)}
+   const showUV=uvOn&&!!ev?.uv&&dist(me,rCenter)<5.6
+   const targetOp=showUV?(.78+.15*Math.sin(t*6)):0
+   uc.mat.opacity+=(targetOp-uc.mat.opacity)*Math.min(1,dt*8)
+   uc.group.visible=uc.mat.opacity>.02
+   // Freezing cold mist visible inside cold rooms
+   const cm=coldMists[i]
+   cm.visible=scene===floor&&!!ev?.cold
+   if(cm.visible){cm.position.y=1.05+.12*Math.sin(t*1.3+i);cm.rotation.y=Math.sin(t*.4+i)*.15}
+   // Physical 3D crimson seal strips on iron gate when room is sealed
+   sealStrips[i].visible=scene===floor&&g.sealed===i
   }
   for(const [k,r] of peers)if(!g.players.some(p=>p.id===k)||r.a.parent!==scene){r.a.removeFromParent();r.label.material.map.dispose();r.label.material.dispose();peers.delete(k)}
   for(const p of g.players)if(p.id!==me.id){
