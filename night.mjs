@@ -87,6 +87,7 @@ export function noise(g,p,volume){
  }
  if(len+shut.size*3>volume)return
  h.heard=g.time;h.volume=volume;enter(h,'listen',p)
+ h.yaw=Math.atan2(p.x-h.x,p.z-h.z)
 }
 function advance(g,h,dt,speed){
  let way=routes.get(h)

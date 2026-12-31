@@ -20,7 +20,11 @@ const paths={
  wave:'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
  lock:'M7 10V7a5 5 0 0 1 10 0v3h2v10H5V10zm2 0h6V7a3 3 0 0 0-6 0z',
  bell:'M12 3a6 6 0 0 0-6 6v4l-2 2v1h16v-1l-2-2V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0z',
- bag:'M7 7V6a5 5 0 0 1 10 0v1h3v13H4V7zm2 0h6V6a3 3 0 0 0-6 0z'
+ bag:'M7 7V6a5 5 0 0 1 10 0v1h3v13H4V7zm2 0h6V6a3 3 0 0 0-6 0z',
+ phone:'M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.3 1l-2.2 2.2z',
+ clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 2v6l4.5 2.5.8-1.4-3.8-2.1V7z',
+ tape:'M3 6h18v12H3V6zm2 2v8h14V8H5zm3.5 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+ pry:'M18.5 3.5 20.5 5.5 9.5 16.5l-4 1.5 1.5-4L18.5 3.5zM4 19h16v2H4v-2z'
 }
 export function icon(n){
  if(n==='cross'||n==='wave')return '<svg aria-hidden="true" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" d="'+paths[n]+'"/></svg>'

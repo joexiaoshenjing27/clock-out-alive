@@ -4,6 +4,14 @@ export const seats=[-.65,.65,-1.95,1.95]
 export const roomZ=i=>7-Math.floor(i/2)*7
 export const side=i=>i%2?1:-1
 export const names=['電話總機','鐘錶行','監控室','深夜電台','花房','玩具間']
+export const investigations=[
+ {verb:'接聽',dur:1.7,icon:'phone'},
+ {verb:'撥針',dur:1.7,icon:'clock'},
+ {verb:'倒帶',dur:1.9,icon:'tape'},
+ {verb:'調頻',dur:1.7,icon:'wave'},
+ {verb:'撬盒',dur:1.8,icon:'pry'},
+ {verb:'掀查',dur:1.7,icon:'eye'}
+]
 export const whispers=['聽筒裡，傳來你的腳步聲。','所有指針停在 02:17。','畫面裡，升降機前多了一人。','電台正播報你的尋人啟事。','水珠正往天花板倒流。','窗邊的熊，轉過頭了。']
 export const tableX=[-.57,.24,.55,-.45,.42,-.36]
 export const target=i=>({x:side(i)*6.65,z:roomZ(i)+side(i)*tableX[i]})

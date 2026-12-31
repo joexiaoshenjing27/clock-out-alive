@@ -3,37 +3,43 @@ import {roomZ,side,tableX,rooms,names,clamp} from './rules.mjs'
 import {shelters} from './night.mjs'
 
 // Local space in each flat: doorway at (0,0), window at (0,-6).
-export function furnish(o,{box,sheet,group,texture,sign,stencil,picture,batch}){
- const cyan='#98edeb',cream='#ffe4a6',red='#ff493a',ink=0x1a2129,brass=0xbf8442,oak=0x7a4b2f
- const accents=['#ffa74f','#6ed4e0','#8cf9b0','#ff6855','#66e4ab','#ffaf77']
+export function furnish(o,{box,sheet,group,texture,sign,stencil,batch}){
+ const cyan='#597d7a',cream='#9c8867',red='#8f271e',ink=0x11161b,brass=0x78562d,oak=0x4a2f1f
+ const accents=['#9c6334','#4d7a80','#4c7d65','#8f3328','#3f6e55','#8f5e3e']
  const slitIcon=new T.MeshLambertMaterial({map:texture(96,48,(c,w,h)=>{
-  c.fillStyle='#1d2428';c.fillRect(0,0,w,h)
-  c.strokeStyle='#63757a';c.lineWidth=2;c.strokeRect(3,3,w-6,h-6)
-  c.fillStyle='#0a0e11';for(let y=10;y<=34;y+=8)c.fillRect(12,y,w-24,4)
-  c.fillStyle='#8fb8b0';c.beginPath();c.arc(w/2,h/2,4.5,0,Math.PI*2);c.fill()
-  for(let i=0;i<90;i++){c.fillStyle='#00000033';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
+  c.fillStyle='#14191c';c.fillRect(0,0,w,h)
+  c.strokeStyle='#4a575c';c.lineWidth=2;c.strokeRect(3,3,w-6,h-6)
+  c.fillStyle='#080b0e';for(let y=10;y<=34;y+=8)c.fillRect(12,y,w-24,4)
+  c.fillStyle='#6c8c86';c.beginPath();c.arc(w/2,h/2,4.5,0,Math.PI*2);c.fill()
+  for(let i=0;i<90;i++){c.fillStyle='#00000044';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
  })})
  const cast=texture(128,128,(c,w,h)=>{
   let g=c.createRadialGradient(64,64,0,64,64,64)
-  g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffffff66');g.addColorStop(1,'#ffffff00')
+  g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffffff55');g.addColorStop(1,'#ffffff00')
   c.fillStyle=g;c.fillRect(0,0,w,h)
  })
  function pool(root,x,y,z,w,h,color,power,rot=0){
-  let m=new T.MeshBasicMaterial({color,map:cast,transparent:true,opacity:power,depthWrite:false,blending:T.AdditiveBlending})
+  let m=new T.MeshBasicMaterial({color,map:cast,transparent:true,opacity:power*.68,depthWrite:false,blending:T.AdditiveBlending})
   const p=sheet(root,x,y,z,w,h,m,rot);return p
  }
  function dust(root,x,y,z,w,h,ry,count){
   let a=group(root,x,y,z);a.rotation.y=ry
   const map=texture(128,128,c=>{
-   for(let i=0;i<count;i++){c.fillStyle=i%4?'#91cad94f':'#bce8fdb0';c.fillRect(Math.random()*128,Math.random()*128,.6,Math.random()*10+2)}
+   for(let i=0;i<count;i++){c.fillStyle=i%4?'#6a889140':'#9ab5bf85';c.fillRect(Math.random()*128,Math.random()*128,.6,Math.random()*10+2)}
   })
-  const m=new T.MeshBasicMaterial({map,transparent:true,opacity:.77,depthWrite:false})
+  const m=new T.MeshBasicMaterial({map,transparent:true,opacity:.65,depthWrite:false})
   sheet(a,0,0,0,w,h,m)
   return map
  }
  function print(a,id,x,y,z,w,rot=0){
-  box(a,x,y,z,w+.12,w*.75+.12,.065,0x392c25,rot)
-  sheet(a,x+.035*Math.sin(rot),y,z+.035*Math.cos(rot),w,.75*w,picture('print'+id,0x846750),rot)
+  const f=group(a,x,y,z);f.rotation.y=rot
+  const h=w*.72
+  box(f,0,0,0,w+.1,h+.1,.06,0x241c18)
+  box(f,0,0,.035,w,h,.02,0x171b1d)
+  for(let k=-2;k<=2;k++)box(f,k*w*.17,0,.05,.025,h-.06,.02,0x2b2520)
+  for(let k=-1;k<=1;k++)box(f,0,k*h*.28,.052,w-.08,.024,.02,0x362821)
+  if(id%2===0)box(f,-w*.2,h*.12,.06,w*.32,h*.36,.012,0x6e6452,.04)
+  else box(f,w*.18,-h*.08,.06,w*.36,h*.42,.012,0x594a3d,-.06)
  }
  function plant(a,x,y,z,h,n=0){
   box(a,x,y+.16*h,z,.45*h,.32*h,.45*h,n%2?0x795241:0xad6437)

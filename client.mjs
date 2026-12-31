@@ -1,15 +1,16 @@
 import {decorate,icon} from './pixels.mjs'
 import {world} from './world.mjs'
-import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers,titleFor,shop,archives} from './rules.mjs'
+import {action,game,join,walk,tick,inLift,insideRoom,nearItem,nearDoor,occupied,objects,clamp,dist,target,names,rooms,whispers,titleFor,shop,archives,investigations} from './rules.mjs'
 import {soundscape} from './soundscape.mjs'
 import {shelters,nearHide,rescueTarget,exitSpot} from './night.mjs'
 const $=id=>document.getElementById(id),show=(id,v=true)=>$(id).hidden=!v
 decorate()
 const canvas=$('view'),keys=new Set(),touch=matchMedia('(pointer:coarse)').matches
 let g,me,draw,solo=false,conn=null,phase='',nickname='',yaw=0,pitch=0,joy=[0,0],drag=null
-let muted=false,vol=.5,sense=1,brightness=1.06,audio,master,beat=0,melody=0,steps=0,transit=0,alertUntil=0
+let muted=false,vol=.5,sense=1,brightness=1.06,audio,master,steps=0,transit=0,alertUntil=0
 let now=0,last=performance.now(),activeModal='',raf
 let ambient,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,photos=[],photoUntil=0,lastPing=-1,lastMimic=-30
+let ride=null,work=null,workSoundAt=0,touchHold=false
 const loadBank=()=>{try{return Math.max(0,Number(localStorage.getItem('coa_bank'))||0)}catch{return 0}}
 const saveBank=v=>{try{localStorage.setItem('coa_bank',String(Math.max(0,Math.floor(v||0))))}catch{}}
 const loadSolved=()=>{try{return Math.max(0,Number(localStorage.getItem('coa_solved'))||0)}catch{return 0}}
@@ -25,16 +26,8 @@ function sound(){
  if(!audio&&window.AudioContext){audio=new AudioContext();master=audio.createGain();master.connect(audio.destination);ambient=soundscape(audio,master)}
  if(audio){audio.resume().catch(()=>{});master.gain.value=muted?0:vol}
 }
-function ding(){tone(665,.48,.16);tone(937,.83,.13,'sine',.16)}
-function music(){
- if(!audio||muted||now<beat||document.hidden)return
- const j=melody++%16
- if(j%4===0){tone([73,55,65,49][j/4],4,.08,'triangle');tone(110,3.6,.035)}
- const f=[294,440,0,330,261,220,0,196,294,0,349,392,220,0,196,0][j]
- if(f)tone(f,g?1.15:.7,.04,'sine',0,f*.989)
- beat=now+(g?.94:.64)
-}
-document.addEventListener('click',e=>{if(e.target.closest('button')){sound();tone(420,.12,.09,'triangle',0,660)}},true)
+function ding(){tone(392,.42,.1,'sine',0,370);tone(294,.65,.08,'triangle',.14,277)}
+document.addEventListener('click',e=>{if(e.target.closest('button')){sound();tone(190,.08,.07,'triangle',0,120)}},true)
 function setVolume(value){
  muted=value===0
  if(!muted)vol=value
@@ -85,7 +78,7 @@ function pause(){
 $('pause').onclick=pause
 function quit(){
  ambient?.stop()
- disconnect();clear();g=me=null;phase='';transit=0;close()
+ disconnect();clear();g=me=null;phase='';transit=0;ride=null;work=null;touchHold=false;close()
  if(document.pointerLockElement)document.exitPointerLock()
  for(const id of ['end','view','hud','transit'])show(id,false)
  show('home');show('tools')
@@ -187,16 +180,20 @@ function renderPay(){
 }
 function switchPhase(){
  show('snapshot',false);photoUntil=0;lastPing=-1;lastMimic=-30;$('notice').textContent='';alertUntil=0
+ work=null;touchHold=false
  phase=g.phase;clear();yaw=pitch=0;close();show('tools',false);show('home',false)
  show('hud',phase!=='pay');show('view',phase!=='pay');show('end',phase==='pay')
+ show('transit',false)
  if(phase==='floor'){
   photos=[];$('report').replaceChildren()
-  ding();transit=now+1.4;show('transit')
+  ride={t:0,motor:false,arrive:false,open:false,floor:1}
+  transit=now+3.6
+  ambient?.elevator('close')
  }else{
-  transit=0;show('transit',false)
+  ride=null;transit=0
   if(phase==='pay'){
    if(solo){saveBank(g.bank);saveSolved(g.solved)}
-   ding();tone(1050,1,.15,'triangle',.4)
+   ding()
    if(document.pointerLockElement)document.exitPointerLock()
    renderPay()
   }
@@ -282,17 +279,22 @@ function connect(hello){
   ws.onerror=()=>{if(!c.id)polling()}
  }catch{polling()}
 }
+function submitIntent(intent){
+ if(solo){const f=g.found.length;action(g,me,intent===true?null:intent);changes(f,me.held)}
+ else if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(intent)))
+ else if(conn)conn.act=intent
+}
 function act(){
  if(!g||activeModal||transit>now)return
  if(me.held)return
  const door=nearDoor(me,g),i=nearItem(me,g),q=phase==='floor'&&rescueTarget(g,me),s=phase==='floor'?nearHide(me,g):null
- const intent=me.hide!=null?{exit:true}:q?{rescue:q.id}:s!=null?{hide:s}:i!=null?{photo:i}:door!=null?{index:door,open:!g.doors[door]}:true
+ // Tabletop anomalies use hold-to-investigate (handled in update loop) instead of instant photo!
+ if(me.hide==null&&!q&&s==null&&i!=null)return
+ const intent=me.hide!=null?{exit:true}:q?{rescue:q.id}:s!=null?{hide:s}:door!=null?{index:door,open:!g.doors[door]}:true
  if(intent.index!=null&&g.doors[door]&&occupied(g,door))return
  if(phase!=='pay'&&intent===true&&(!inLift(me,phase==='floor')||(phase==='floor'&&g.found.length<3)))return
- tone(550,.15)
- if(solo){const f=g.found.length;action(g,me,intent===true?null:intent);changes(f,me.held)}
- else if(conn?.ws?.readyState===1)conn.ws.send(JSON.stringify(pose(intent)))
- else if(conn)conn.act=intent
+ tone(260,.1,.08,'triangle',0,180)
+ submitIntent(intent)
 }
 $('again').onclick=act;$('quit').onclick=quit
 function flash(){if(me&&me.hide==null&&!me.held&&!activeModal){me.lit=!me.lit;tone(180,.07,.14,'square',0,90)}}
@@ -316,8 +318,10 @@ function toggleBoard(v){boardOpen=v==null?!boardOpen:!!v;show('board',boardOpen&
 $('slots').onclick=()=>toggleBoard()
 $('decoyBtn').onclick=useDecoy
 for(const b of $('pings').querySelectorAll('button'))b.onclick=()=>sendPing(Number(b.dataset.ping))
-$('flash').onclick=flash;$('use').onclick=act
-function running(){return g&&!activeModal&&phase!=='pay'&&now>=transit}
+$('flash').onclick=flash
+$('use').onpointerdown=()=>{touchHold=true;act()}
+$('use').onpointerup=$('use').onpointercancel=$('use').onpointerleave=()=>{touchHold=false}
+function running(){return g&&!activeModal&&phase!=='pay'&&now>=transit&&!ride}
 window.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat){if(boardOpen){toggleBoard(false);return}if(activeModal)close();else pause();return}
  if(e.code==='Tab'&&running()){e.preventDefault();if(!e.repeat)toggleBoard();return}
@@ -442,7 +446,7 @@ function hud(){
  // Diegetic icon-first interaction prompt near crosshair
  let pHtml='',pDanger=false,useIcon='cam'
  const keycap=touch?'':'<kbd>E</kbd>'
- if(!me.held){
+ if(!me.held&&!ride){
   if(hidden){
    const ok=!!exitSpot(g,me)
    pHtml=(ok?keycap:'')+icon(ok?'exit':'lock');pDanger=!ok;useIcon='exit'
@@ -452,7 +456,10 @@ function hud(){
    const busy=g.players.some(p=>p.hide===s)
    pHtml=(busy?'':keycap)+icon(busy?'lock':'hide');pDanger=busy;useIcon='hide'
   }else if(i!=null){
-   pHtml=keycap+icon('cam');useIcon='cam'
+   const inv=investigations[i]
+   const pct=work&&work.room===i?Math.min(100,Math.floor(work.pct*100)):0
+   pHtml=keycap+icon(inv.icon)+'<span>'+inv.verb+'</span>'+(pct?'<span class="prog"><b style="width:'+pct+'%"></b></span>':'')
+   useIcon=inv.icon
   }else if(door!=null&&h.relock===door&&h.until>g.time){
    pHtml=icon('lock');pDanger=true;useIcon='gate'
   }else if(door!=null&&(!g.doors[door]||!occupied(g,door))){
@@ -471,7 +478,7 @@ function hud(){
  renderBoard(floor,done,ready)
  const calls=floor&&!solo&&g.pings?.length?g.pings.map(m=>m.name+'：'+m.text).join(' · '):''
  const data={
-  loc:(floor?(room!=null?'70'+(room+1):'7F'):'1F')+(solo?'':' · '+g.code),
+  loc:(ride?'7F ▲':floor?(room!=null?'70'+(room+1):'7F'):'1F')+(solo?'':' · '+g.code),
   party:solo?'':g.players.map(p=>(p.ready?'✓':'')+p.name+(p.held?' !':p.hide!=null?' [ ]':'')).join(' · '),
   bankTag:'￥'+(g.bank||0),
   calls
@@ -482,12 +489,23 @@ function hud(){
 }
 let lastHide=null,baseYaw=0
 function update(dt){
- now+=dt;music()
- ambient?.step(g,me,activeModal||document.hidden)
+ now+=dt
+ ambient?.step(g,me,activeModal||document.hidden||!!ride)
  if(!g||phase==='pay')return
- if(transit&&now>=transit){transit=0;show('transit',false)}
+ if(ride){
+  ride.t+=dt
+  if(!ride.motor&&ride.t>=.75){ride.motor=true;ambient?.elevator('motor')}
+  if(ride.t>=.85&&ride.t<2.55){
+   const f=Math.min(7,1+Math.floor((ride.t-.85)/.27))
+   if(f>ride.floor){ride.floor=f;ambient?.elevator('floor')}
+  }
+  if(!ride.arrive&&ride.t>=2.58){ride.arrive=true;ambient?.elevator('arrive')}
+  if(!ride.open&&ride.t>=2.85){ride.open=true;ambient?.elevator('open')}
+  if(ride.t>=3.6){ride=null;transit=0}
+ }
+ if(transit&&now>=transit&&!ride){transit=0;show('transit',false)}
  if(activeModal&&solo)return
- let moving=false
+ let moving=false,strafe=0
  if(running()){
   const key=n=>Number(keys.has(n))
   yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2.26*sense
@@ -499,18 +517,32 @@ function update(dt){
   if(me.hide!=null){yaw=clamp(yaw,baseYaw-.75,baseYaw+.75);pitch=clamp(pitch,-.3,.3)}
   me.yaw=yaw
   let x=key('KeyD')-key('KeyA')+joy[0],z=key('KeyS')-key('KeyW')+joy[1]
+  strafe=x
   const l=Math.hypot(x,z),run=key('ShiftLeft')||key('ShiftRight')||(touch&&Math.hypot(...joy)>.96),speed=(run?5.3:3.25)*dt/Math.max(l,1)
   moving=l>.07&&me.hide==null&&!me.held
   me.run=!!run&&moving
   if(moving){
    walk(me,(x*Math.cos(yaw)+z*Math.sin(yaw))*speed,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed,phase==='floor',g.doors)
    if(!inLift(me,phase==='floor'))me.ready=false
-   if(now>steps){tone(95,.14,.1,'triangle',0,42);steps=now+(run?.29:.45)}
+   if(now>steps){tone(82,.14,.11,'triangle',0,36);steps=now+(run?.29:.45)}
   }
+  // Hold E (or touch button) near tabletop object for room-specific physical investigation
+  const itemIdx=phase==='floor'&&!me.held&&me.hide==null?nearItem(me,g):null
+  const holding=(keys.has('KeyE')||touchHold)&&itemIdx!=null
+  if(holding){
+   const inv=investigations[itemIdx]
+   if(!work||work.room!==itemIdx)work={room:itemIdx,t:0,pct:0}
+   work.t+=dt;work.pct=Math.min(1,work.t/inv.dur)
+   if(now>=workSoundAt){ambient?.workTick(itemIdx);workSoundAt=now+.26}
+   if(work.t>=inv.dur){
+    work=null;touchHold=false;keys.delete('KeyE')
+    submitIntent({photo:itemIdx})
+   }
+  }else work=null
   if(solo){const held=me.held;tick(g,dt);changes(g.found.length,held)}
- }else me.run=false
+ }else{me.run=false;work=null}
  hud()
- draw(g,me,pitch,now,moving,brightness,calm)
+ draw(g,me,pitch,now,moving,brightness,calm,strafe,ride,work)
 }
 function frame(t){const dt=Math.min(.23,(t-last)/1000);last=t;update(Math.max(dt,0));raf=requestAnimationFrame(frame)}
 raf=requestAnimationFrame(frame)
